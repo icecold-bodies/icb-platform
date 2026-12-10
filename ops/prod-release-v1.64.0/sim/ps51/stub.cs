@@ -1,29 +1,29 @@
-// RT12 PowerShell 5.1 sim - the stand-in for ssh.exe and scp.exe (the same program under both names). It is a NATIVE
+// RT14 PowerShell 5.1 sim - the stand-in for ssh.exe and scp.exe (the same program under both names). It is a NATIVE
 // program on purpose: Windows PowerShell 5.1 builds a native command line from its arguments and this program's
 // runtime splits it again exactly as the C runtime of the real ssh.exe does - so an argument whose double quotes
 // PowerShell 5.1 drops (RT8, 21 Oct) arrives here broken too, and the sim shows it. It never reaches a network: it
 // writes the arguments it received (NUL-separated) to a request file and hands that file to the WSL forwarder,
 // which runs an ssh command inside the fake prod and does an scp copy between the Windows stage and the fake /tmp.
-// Fails closed: without RT12_STUB_REQ and RT12_STUB_FWD it refuses (exit 255).
+// Fails closed: without RT14_STUB_REQ and RT14_STUB_FWD it refuses (exit 255).
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
 
-public static class Rt12Stub {
+public static class Rt14Stub {
     public static int Main(string[] args) {
         string tool = Path.GetFileNameWithoutExtension(System.Reflection.Assembly.GetEntryAssembly().Location).ToLowerInvariant();
-        string reqDir = Environment.GetEnvironmentVariable("RT12_STUB_REQ");
-        string fwd = Environment.GetEnvironmentVariable("RT12_STUB_FWD");
+        string reqDir = Environment.GetEnvironmentVariable("RT14_STUB_REQ");
+        string fwd = Environment.GetEnvironmentVariable("RT14_STUB_FWD");
         if (String.IsNullOrEmpty(reqDir) || String.IsNullOrEmpty(fwd)) {
-            Console.Error.WriteLine(tool + " stub: RT12_STUB_REQ / RT12_STUB_FWD not set - refusing");
+            Console.Error.WriteLine(tool + " stub: RT14_STUB_REQ / RT14_STUB_FWD not set - refusing");
             return 255;
         }
-        if (Environment.GetEnvironmentVariable("RT12_STUB_DOWN") == "1") {
+        if (Environment.GetEnvironmentVariable("RT14_STUB_DOWN") == "1") {
             Console.Error.WriteLine(tool + ": connect to host 127.0.0.9 port 22: Connection timed out");
             return 255;
         }
-        if (Environment.GetEnvironmentVariable("RT12_STUB_REFUSED") == "1") {
+        if (Environment.GetEnvironmentVariable("RT14_STUB_REFUSED") == "1") {
             // 22 Oct 12:12: the login was refused once with the VPN up ("Connection closed"); -q had hidden this line
             Console.Error.WriteLine("Connection closed by 127.0.0.9 port 22");
             return 255;

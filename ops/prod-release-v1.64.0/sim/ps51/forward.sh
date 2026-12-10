@@ -1,5 +1,5 @@
 #!/bin/bash
-# RT12 PowerShell 5.1 sim — the WSL side of the ssh.exe / scp.exe stand-ins (stub.cs). Run as root:
+# RT14 PowerShell 5.1 sim — the WSL side of the ssh.exe / scp.exe stand-ins (stub.cs). Run as root:
 #     bash forward.sh <request file>          (NUL-separated: the tool, then the arguments it received)
 # ssh: the options are skipped, the host must be the sim's (stubuser@127.0.0.9: anything else is refused), and the
 #      remaining words are joined with single spaces and run by bash -c — what OpenSSH does: the remote login shell
@@ -10,9 +10,9 @@
 set -u
 REQ=${1:?request file}
 HOST=stubuser@127.0.0.9
-SIM=$(cat /root/rt12ps51.current 2>/dev/null) || { echo "forward: no sim is up (/root/rt12ps51.current)" >&2; exit 255; }
+SIM=$(cat /root/rt14ps51.current 2>/dev/null) || { echo "forward: no sim is up (/root/rt14ps51.current)" >&2; exit 255; }
 # shellcheck disable=SC1091
-. "$SIM/fp.env" && . "$SIM/work/ops/prod-release-v1.63.0/sim/fakeprod.sh" || { echo "forward: the sim at $SIM is broken" >&2; exit 255; }
+. "$SIM/fp.env" && . "$SIM/work/ops/prod-release-v1.64.0/sim/fakeprod.sh" || { echo "forward: the sim at $SIM is broken" >&2; exit 255; }
 mapfile -d '' -t A < "$REQ"
 tool=${A[0]}; args=("${A[@]:1}")
 echo "$tool $(printf '[%s] ' "${args[@]}")" >> "$SIM/forward.log"

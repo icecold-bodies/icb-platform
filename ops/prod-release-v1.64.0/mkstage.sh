@@ -24,6 +24,14 @@ ORIGIN=$(git rev-parse --verify "origin/$BRANCH") || exit 1
 git merge-base --is-ancestor "$TARGET" "$ORIGIN" || { echo "STOP: the target ${TARGET:0:7} is not on origin/$BRANCH — fetch, or re-check the target"; exit 1; }
 git merge-base --is-ancestor "$PREV" "$TARGET" || { echo "STOP: $PREV is not an ancestor of $TARGET"; exit 1; }
 [ "$(git rev-parse "$PREV_TAG^{commit}" 2>/dev/null)" = "$PREV" ] || { echo "STOP: $PREV_TAG does not peel to ${PREV:0:7} (prod's code)"; exit 1; }
+# RT14_DISPATCH: the release ships the base tip e53aef8 (RT13 Phase 1) and RT13 Phase 2 must NOT be in the range.
+# Between that tip and the target only this release PR's own files may change: a Phase 2 PR (or any other) merged
+# before the release squash adds its files here, and the stage STOPs.
+BASE_TIP=e53aef8b6906fa01655492fdde4035c549773adc
+RELEASE_FILES='^(backend/VERSION|CHANGELOG\.md|docs/runbooks/prod-deploy-v1\.64\.0\.md|ops/prod-release-v1\.64\.0/.+|ops/prod-rt2/rt2_(all|all_compare|all_gate|doors)\.(sh|py)|backend/tests/test_(ops_rt14|rt2_all_compare|rt2_all_gate)\.py)$'
+git merge-base --is-ancestor "$BASE_TIP" "$TARGET" || { echo "STOP: the target does not contain the base tip ${BASE_TIP:0:7} (RT13 Phase 1)"; exit 1; }
+EXTRA=$(git diff --name-only "$BASE_TIP" "$TARGET" | grep -vE "$RELEASE_FILES" || true)
+[ -z "$EXTRA" ] || { echo "STOP: files beyond this release PR changed after ${BASE_TIP:0:7} (RT13 Phase 2 or another PR is in the range): $(echo $EXTRA)"; exit 1; }
 
 TAG_OBJ=$(git rev-parse -q --verify "refs/tags/$TAG") || { echo "STOP: no local tag $TAG — tag the merge commit first"; exit 1; }
 [ "$(git cat-file -t "$TAG_OBJ")" = tag ] || { echo "STOP: $TAG is not an annotated tag"; exit 1; }

@@ -134,26 +134,29 @@ esac
 EOF
   cat > "$SIM/opt/icb-platform/.venv/sim_audit.py" <<'EOF'
 """The sim's `tools.costing_audit run --pack <p> --env prod`: the cells a pack makes, the way the DEPLOYED prod list
-makes them (prod's own numbers in shape: All 2 702 cells, smoke 234; ACCEPTED 107 + 27, FLAG 16 + 3). An accepted
-cell reads EXPIRED while the list's review_by has passed and ACCEPTED otherwise (compare._mark). The `cellmoved` flag
-moves one freezers cell by a cent (a tester's edit mid-window)."""
+makes them, in prod's own shape on 18 Nov (RT12's OUTCOME table: All 2 702 = FLAG 16, ACCEPTED 107, PASS 2 027, SKIP
+476, UNVERIFIABLE 76; smoke 234 = 3 / 27 / 159 / 45). An accepted cell reads EXPIRED while the list's review_by has
+passed and ACCEPTED otherwise (compare._mark). The `cellmoved` flag moves one freezers cell by a cent (a tester's edit
+mid-window)."""
 import json, os, re, sys
 from datetime import date
 from pathlib import Path
 
-SIZES = {"smoke": (234, 27, 3), "chillers": (700, 27, 4), "freezers": (702, 27, 4), "icecream": (650, 27, 4),
-         "explosive": (650, 26, 4)}
+#        FLAG ACCEPTED PASS SKIP UNVERIFIABLE
+SHAPE = {"smoke": (3, 27, 159, 45, 0), "chillers": (0, 0, 590, 126, 0), "freezers": (16, 64, 493, 117, 0),
+         "icecream": (0, 40, 416, 116, 40), "explosive": (0, 3, 528, 117, 36)}
 pack, out, stem = sys.argv[1:4]
 L = Path("/opt/icb-platform/backend/tests/costing_audit/accepted_differences.prod.yaml").read_text(encoding="utf-8")
 review = sorted(set(re.findall(r"^  review_by: '([0-9-]+)'", L, re.M)))[0]
 expired = date.today() > date.fromisoformat(review)
-n, acc, flag = SIZES[pack]
+flag, acc, npass, skip, unver = SHAPE[pack]
+kinds = ["ACC"] * acc + ["FLAG"] * flag + ["PASS"] * npass + ["SKIP"] * skip + ["UNVERIFIABLE"] * unver
 cells = []
-for i in range(n):
+for i, k in enumerate(kinds):
     c = {"scenario_id": f"{pack}-{i // 6:03d}", "section_excel": f"S{i % 6}", "section_mes": f"S{i % 6}",
-         "sheet": pack, "status": "PASS", "base_status": None, "excel_total": 1000.0 + i, "mes_total": 1000.0 + i,
+         "sheet": pack, "status": k, "base_status": None, "excel_total": 1000.0 + i, "mes_total": 1000.0 + i,
          "reason": None}
-    if i < acc:
+    if k == "ACC":
         c["base_status"] = "FLAG"
         c["mes_total"] = 1000.0 + i + 12.34
         c["accepted"] = {"index": i % 7, "body": pack, "section": f"S{i % 6}", "variant": "*", "kind": "tolerated",
@@ -161,8 +164,12 @@ for i in range(n):
                          "review_by": review, "pinned": 12.34}
         c["status"] = "EXPIRED" if expired else "ACCEPTED"
         c["reason"] = f"accepted entry {i % 7} review_by {review} has passed" if expired else "sim difference"
-    elif i < acc + flag:
-        c["status"] = "FLAG"; c["mes_total"] = 1000.0 + i + 99.0; c["reason"] = "sim flag"
+    elif k == "FLAG":
+        c["mes_total"] = 1000.0 + i + 99.0; c["reason"] = "sim flag"
+    elif k == "SKIP":
+        c["mes_total"] = None; c["reason"] = "sim skip"
+    elif k == "UNVERIFIABLE":
+        c["excel_total"] = None; c["reason"] = "sim unverifiable"
     if pack == "freezers" and i == 100 and os.path.exists(os.path.join(os.environ.get("SIMSTATE", "/nonexistent"), "cellmoved")):
         c["mes_total"] = round(c["mes_total"] + 0.01, 2)
     cells.append(c)

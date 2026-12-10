@@ -1,10 +1,10 @@
-"""RT12 PowerShell 5.1 sim - a stand-in for Michael's :8000 so block B (local/check_8000.ps1) is proven without his
+"""RT14 PowerShell 5.1 sim - a stand-in for Michael's :8000 so block C (local/check_8000.ps1) is proven without his
 server (it is his; it was down on 12 Nov). Standard library only. Serves, READ ONLY, from the clone it is given:
 
     python -I fake8000.py <port> <clone dir> <version file>
 
   /health/version                 {"version": <the file's one line>, "environment": "unset"} - re-read per request, so
-                                  the sim flips it between v1.62.0 (block B must STOP [VERSION]) and v1.63.0 (DONE)
+                                  the sim flips it between v1.63.0 (block C must STOP [VERSION]) and v1.64.0 (DONE)
   /static/js/<name>?v=N           <clone>/backend/app/static/js/<name>        (the ?v= is ignored, as uvicorn's StaticFiles does)
   /mes-app/assets/<bundle>        <clone>/frontend/dist/assets/<bundle>
 Anything else is 404. Binds 127.0.0.1 only.

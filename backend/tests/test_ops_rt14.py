@@ -28,6 +28,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -153,9 +154,9 @@ def test_the_page_run_must_start_after_the_named_moment():
 
 def test_the_all_after_needs_the_restart_mark_and_runs_the_gate_itself():
     sh = (RT2 / "rt2_all.sh").read_text(encoding="utf-8")
-    assert "STOP ORDER \"no restart mark" in sh and "the All after comes after the deploy" in sh
-    assert re.search(r'rt2_all_gate\.py"? "\$\w+" "\$OUT" "\$REVIEW_BY_FROM" "\$REVIEW_BY_TO"', sh), "the gate's call"
-    assert "STOP BEFORE_AFTER" in sh and "######## DONE (post): PAGE = CLI, and the All after = the All before" in sh
+    assert 'stop ORDER "no restart mark ($MARK_FILE): the deploy has not run on this boot' in sh
+    assert '"$PY" "$BASE/rt2_all_gate.py" "$PRE/reports" "$OUT/reports" "$REVIEW_BY_FROM" "$REVIEW_BY_TO"' in sh
+    assert "stop BEFORE_AFTER" in sh and "######## DONE ($LABEL): PAGE = CLI, and the All after = the All before" in sh
     rel = RELEASE.read_text(encoding="utf-8")
     assert re.search(r"^RESTART_MARK=\$BASE/\.deploy_restart_epoch", rel, re.M)
     st = (KIT / "mkstage_window.sh").read_text(encoding="utf-8")
@@ -222,18 +223,24 @@ LIST_OLD = "".join(f"- body: '*'\n  section: S{i}\n  reason: r{i}\n  review_by: 
 
 
 def _git_two(tmp_path: Path, path: str, a: str, b: str, extra: dict[str, str] | None = None) -> str:
+    """A scratch git repo: commit A holds `path` = a; commit B holds `path` = b and the `extra` files. Returns the bash
+    prelude that enters the repo and names the two commits $A and $B."""
     d = tmp_path / "repo"
     d.mkdir()
-    (d / path).parent.mkdir(parents=True, exist_ok=True)
-    (d / path).write_text(a, encoding="utf-8", newline="\n")
-    script = (f'cd "{posix(d)}" && git init -q && git -c user.email=t@x -c user.name=t add -A && '
-              f'git -c user.email=t@x -c user.name=t commit -qm a && A=$(git rev-parse HEAD) && ')
-    (d / path).write_text(b, encoding="utf-8", newline="\n")
-    for p, body in (extra or {}).items():
-        (d / p).parent.mkdir(parents=True, exist_ok=True)
-        (d / p).write_text(body, encoding="utf-8", newline="\n")
-    return script + ('git -c user.email=t@x -c user.name=t add -A && git -c user.email=t@x -c user.name=t commit -qm b '
-                     '&& B=$(git rev-parse HEAD) && ')
+    git = ["git", "-C", str(d), "-c", "user.email=t@x", "-c", "user.name=t", "-c", "core.autocrlf=false"]
+
+    def commit(files: dict[str, str]) -> str:
+        for p, body in files.items():
+            (d / p).parent.mkdir(parents=True, exist_ok=True)
+            (d / p).write_text(body, encoding="utf-8", newline="\n")
+        subprocess.run(git + ["add", "-A"], check=True, capture_output=True)
+        subprocess.run(git + ["commit", "-qm", "c"], check=True, capture_output=True)
+        return subprocess.run(git + ["rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+    subprocess.run(["git", "init", "-q", str(d)], check=True, capture_output=True)
+    sa = commit({path: a})
+    sb = commit({path: b, **(extra or {})})
+    return f'cd "{posix(d)}" && A={sa} && B={sb} && '
 
 
 @needs_bash
@@ -333,11 +340,13 @@ def test_the_window_lines_run_files_by_path_never_quiet_are_ascii_and_name_rt14_
                                       "run_window_step.ps1", "window_common.ps1"]
     for p in ps1s + sorted(LOCAL.glob("*.ps1")) + [WINDOW / "rt14_vm.sh"]:
         raw = p.read_bytes()
-        assert all(b < 0x80 for b in raw), f"{p.name} is not ASCII (Windows PowerShell 5.1 reads it as ANSI)"
-        text = raw.decode("ascii")
+        if p.suffix == ".ps1":     # the VM side (bash on prod) is UTF-8; the laptop lines are read by PS 5.1 as ANSI
+            assert all(b < 0x80 for b in raw), f"{p.name} is not ASCII (Windows PowerShell 5.1 reads it as ANSI)"
+        text = raw.decode("utf-8")
         assert inline_script_calls(text) == [], p.name
         assert not re.search(r"&\s*scp\b[^\r\n]*\s-q\b", text), p.name
-        assert not re.search(r"rt12|RT12|v1\.63\.0[^\r\n]*(release|kit)|icb-rt12", text), p.name
+        # RT12's names may not be left behind (RT12's lessons may be cited in comments)
+        assert not re.search(r"icb-rt12|rt12_vm|rt12-window|RT12_SIM|RT12_STUB|(prod|icb)-release-v1\.63\.0", text), p.name
     step = (WINDOW / "run_window_step.ps1").read_text(encoding="ascii")
     remotes = re.findall(r"'((?:sudo )?bash /tmp/[^']+)'", step)
     assert len(remotes) == 6 and all(re.fullmatch(r"sudo bash /tmp/icb-[a-z0-9.-]+/[a-z0-9_]+\.sh( [a-z]+)?", r) for r in remotes)

@@ -146,7 +146,7 @@ def test_review_by_expiry_fails_the_run_loudly():
 
 GOOD = {"body": "*", "section": SEC, "variant": "*", "cause": "CSLB HINGES", "kind": "tolerated",
         "mechanism": "mes_updated_ahead_of_burt", "refs": ["E-03"], "reason": "x", "owner": "BA",
-        "review_by": "2026-11-30", "amounts": {KEY: -293.46}}
+        "review_by": "2099-01-01", "amounts": {KEY: -293.46}}
 
 
 @pytest.mark.parametrize("drop", ["amounts", "mechanism", "refs", "review_by"])

@@ -29,7 +29,8 @@ HEADS="$PREV $SHA"
 WHERE="EXPECT_MACHINE=icb-mes-prod
 EXPECT_DB=icb_platform
 EXPECT_DBHOST=127.0.0.1:5432
-REBOOT_GUARD=1"
+REBOOT_GUARD=1
+LANE=RT14"
 KITS="icb-release-v1.64.0 icb-rt2-all icb-rt2-doors"
 mkdir -p "$OUTDIR" || exit 1
 for d in $KITS; do [ -e "$OUTDIR/$d" ] && { echo "exists: $OUTDIR/$d"; exit 1; }; done

@@ -162,6 +162,12 @@
       <span>{{ overrides_by_name|length }} quote-only price override{{ 's' if overrides_by_name|length != 1 else '' }} applied — not saved to material database</span>
     </div>
     {% endif %}
+    {% if qty_override_count %}
+    <div data-testid="qty-override-summary" style="margin-top:4px;font-size:11px;color:#b45309;display:flex;align-items:center;gap:5px">
+      <span>#</span>
+      <span>{{ qty_override_count }} quantit{{ 'ies' if qty_override_count != 1 else 'y' }} set for this quote — not saved to the body template</span>
+    </div>
+    {% endif %}
   </div>
   <div style="text-align:right">
     {% set _gross = result.selling_price if result.get('selling_price') else result.grand_total %}
@@ -361,6 +367,9 @@
       {% if overrides_by_name %}
       <span style="font-size:11px;color:#f85149">✎* quote-only price override</span>
       {% endif %}
+      {% if qty_override_count %}
+      <span style="font-size:11px;color:#f85149">#* quantity set for this quote</span>
+      {% endif %}
       {% if outdated_prices %}
       <span style="font-size:11px;color:#b45309">⚠ outdated unit price</span>
       {% endif %}
@@ -414,17 +423,25 @@
           {% set is_override = item.material in overrides_by_name %}
           {% set is_outdated = item.material in outdated_prices %}
           {% set is_recent   = item.material in recently_updated %}
-          <tr class="bom-group-row" data-cat-group="cat-{{ ns.cat_idx }}"{% if is_override %} style="background:rgba(248,81,73,.04)"{% endif %}>
+          {# RT13 — a quantity set for this quote, from the line's OWN saved keys (never matched by name) #}
+          {% set is_qty_ov   = item.get('qty_override') is not none %}
+          {% set qty_tip     = 'Quantity set for this quote. Reason: ' ~ (item.get('qty_override_reason') or '') %}
+          <tr class="bom-group-row" data-cat-group="cat-{{ ns.cat_idx }}"{% if is_override or is_qty_ov %} style="background:rgba(248,81,73,.04)"{% endif %}>
             <td></td>
             <td>
               {{ item.material }}
               {% if is_override %}{% set ov_reason = override_reasons_by_name.get(item.material) if override_reasons_by_name else None %}<span title="{% if ov_reason %}Reason: {{ ov_reason }}{% else %}Quote-only price override{% endif %}" style="color:#f85149;font-size:10px;margin-left:4px;cursor:help">✎*</span>{% endif %}
               {% if is_outdated %}<span title="{{ outdated_prices[item.material] }}" style="color:#b45309;font-size:10px;margin-left:4px">⚠</span>{% endif %}
               {% if is_recent %}<span title="{{ recently_updated[item.material] }}" style="color:var(--blue);font-size:10px;margin-left:4px">↻</span>{% endif %}
+              {% if is_qty_ov %}<div data-testid="qty-override-note" style="font-size:10px;color:#f85149">qty set for this quote — {{ item.get('qty_override_reason') or '' }}</div>{% endif %}
             </td>
             <td class="td-mono" style="font-size:11px;color:var(--text-dim)">{{ item.material_code }}</td>
             <td class="td-mono" style="font-size:11px;color:var(--text-dim)">{{ item.formula }}</td>
+            {% if is_qty_ov %}
+            <td class="td-num price-override-cell" data-testid="qty-override-cell" data-tooltip="{{ qty_tip }}" title="{{ qty_tip }}">{{ '{:,.4f}'.format(item.quantity) }} <span style="color:#f85149;font-size:10px">*</span>{% if item.get('qty_calculated') is not none %}<div style="font-size:10px;color:var(--text-dim);text-decoration:line-through">{{ '{:,.4f}'.format(item.qty_calculated) }}</div>{% endif %}</td>
+            {% else %}
             <td class="td-num">{{ '{:,.4f}'.format(item.quantity) }}</td>
+            {% endif %}
             <td style="color:var(--text-dim);font-size:12px">{{ item.unit }}</td>
             <td class="td-num{% if is_override %} price-override-cell{% elif is_outdated %} price-outdated-cell{% elif is_recent %} price-recent-cell{% endif %}"
               {% if is_override %}{% set ov_reason = override_reasons_by_name.get(item.material) if override_reasons_by_name else None %}data-tooltip="{% if ov_reason %}Reason: {{ ov_reason }}{% else %}Quote-only price override{% endif %}" title="{% if ov_reason %}Reason: {{ ov_reason }}{% else %}Quote-only price override{% endif %}"{% elif is_outdated %}data-tooltip="{{ outdated_prices[item.material] }}"{% elif is_recent %}data-tooltip="{{ recently_updated[item.material] }}"{% endif %}>
@@ -433,7 +450,7 @@
             <td class="td-num" style="color:var(--text-dim)">
               {% if item.waste_pct %}{{ item.waste_pct }}%{% endif %}
             </td>
-            <td class="td-num" style="font-weight:600;{% if is_override %}color:var(--red){% endif %}">
+            <td class="td-num" style="font-weight:600;{% if is_override or is_qty_ov %}color:var(--red){% endif %}">
               {% if full_cost_access %}R {{ '{:,.2f}'.format(item.line_cost) }}{% else %}••••{% endif %}
             </td>
           </tr>

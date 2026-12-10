@@ -30,6 +30,7 @@ from ..services import insulation_foam as pu_foam   # v1.51 — 32D PU FOAM vs 4
 from ..services import rule_guard                   # RT6 — Burt's insulation rules, enforced from the family
 from ..services import frozen_quote                 # RT8 — a re-opened quote is the saved quote
 from ..services import revisions                    # RT10 — REV n, the chain, Latest, server numbering
+from ..services import qty_override                 # RT13 — quantities set for this quote only
 from ..report_engine import letterhead_quote_available   # RT10_RULING_2 — the Generate Quote capability gate
 from ..services.frozen_quote import FrozenError
 from ..services import quote_document           # v1.51 — print modes
@@ -921,7 +922,9 @@ def _compute_body_result(db: Session, body: dict, *, fresh: bool = False, stages
     optional_sections_enabled = body.get("optional_sections_enabled") or []
     insulation_foam = pu_foam.normalise(body.get("insulation_foam"))
 
+    qty_ov, qty_why = qty_override.from_body(body)       # RT13 — 400 in plain words before anything is computed
     bom_items = _build_bom_items(bom_rows, body.get("dimensions", {}), overrides, body_opt_sel, db, excluded_cats, trailer=tt, flag_overrides=flag_overrides, include_all_items=include_all_items, user_excluded_bom_ids=user_excluded_bom_ids, optional_sections_enabled=optional_sections_enabled, formula_overrides=body.get("formula_overrides"), insulation_foam=insulation_foam)
+    qty_override.apply(bom_items, qty_ov, qty_why)
     _append_free_hand_lines(bom_items, body, optional_sections_enabled)
     body_vars = _build_body_variables(bom_rows)
     _apply_body_variable_overrides(body_vars, body.get("body_variable_overrides"))
@@ -1222,6 +1225,8 @@ async def api_approve(request: Request, db: Session = Depends(get_db)):
     end_user_fields = _end_user_snapshot(db, customer_id, body.get("end_user_id") or None)
     overrides      = {str(k): float(v) for k, v in body.get("overrides", {}).items()}
     override_reasons = {str(k): str(v).strip() for k, v in (body.get("override_reasons") or {}).items() if str(v).strip()}
+    # RT13 — quantities set for this quote: refused in plain words (400) before anything is read for the save
+    qty_ov, qty_why = qty_override.from_body(body)
     version_action = body.get("version_action")
     # RT10 — `next_version` and `reuse_quote_number` from the client are no longer read: the server numbers a revision
     # under the chain's row lock and a revision always keeps its quote's number (services/revisions).
@@ -1507,6 +1512,11 @@ async def api_approve(request: Request, db: Session = Depends(get_db)):
         result["overrides_by_name"] = {saved_names[k]: v for k, v in _ov.items() if k in saved_names}
         result["override_reasons_by_bom"]  = {k: r for k, r in _rs.items() if k in saved_names}
         result["override_reasons_by_name"] = {saved_names[k]: r for k, r in _rs.items() if k in saved_names}
+        # RT13 — the quantities the replay costed (the payload's; the saved ones for a page older than RT13), keyed by
+        # the saved lines; a quantity the user reverted is dropped from the carried-over input_state too
+        _qo, _qw = qty_override.for_replay(body, data0)
+        qty_override.store(result, result["input_state"], _qo, _qw,
+                           {k: v for k, v in saved_names.items() if v is not None})
         # the three keys every save from v1.62.0 stores — carried, never refreshed, on a frozen save
         if data0.get("pu_foam_4g_factor") is not None:
             result["pu_foam_4g_factor"] = data0.get("pu_foam_4g_factor")
@@ -1531,6 +1541,7 @@ async def api_approve(request: Request, db: Session = Depends(get_db)):
         optional_sections_enabled = body.get("optional_sections_enabled") or []
         insulation_foam = pu_foam.normalise(body.get("insulation_foam"))
         bom_items = _build_bom_items(bom_rows, dims, overrides, body_opt_sel, db, excluded_cats, trailer=tt, flag_overrides=flag_overrides, include_all_items=include_all_items, user_excluded_bom_ids=user_excluded_bom_ids, optional_sections_enabled=optional_sections_enabled, formula_overrides=body.get("formula_overrides"), insulation_foam=insulation_foam)
+        qty_override.apply(bom_items, qty_ov, qty_why)
         free_hand_lines = _append_free_hand_lines(bom_items, body, optional_sections_enabled)
         body_vars = _build_body_variables(bom_rows)
         _apply_body_variable_overrides(body_vars, body.get("body_variable_overrides"))
@@ -1603,6 +1614,8 @@ async def api_approve(request: Request, db: Session = Depends(get_db)):
             # recomputed total balances with the saved quote. Opaque to the backend.
             "ui_snapshot":               body.get("ui_snapshot"),
         }
+        # RT13 — the quantities set for this quote (only when it has one: a quote without any is stored as before)
+        qty_override.store(result, result["input_state"], qty_ov, qty_why, bom_id_to_name)
     result["saved_at"] = frozen_quote.now_iso()      # RT8 — every save, Overwrite included, stamps its date
 
     async with _approve_lock:
@@ -1850,6 +1863,9 @@ async def results_page(record_id: int, request: Request, db: Session = Depends(g
         "ratio_options": RATIO_OPTIONS,
         "overrides_by_name":        overrides_by_name,
         "override_reasons_by_name": override_reasons_by_name,
+        # RT13 — how many shown lines carry a quantity set for this quote (the line's own qty_override)
+        "qty_override_count": sum(1 for it in result.get("items", [])
+                                  if isinstance(it, dict) and it.get("qty_override") is not None),
         "recently_updated":  recently_updated,
         "outdated_prices":   outdated_prices,
         "result_version":    result_version,
@@ -2505,6 +2521,9 @@ async def api_get_calculation(record_id: int, request: Request, db: Session = De
                                    or input_state.get("overrides") or {},
         "override_reasons":        result_data.get("override_reasons_by_bom")
                                    or input_state.get("override_reasons") or {},
+        # RT13 — quantities set for this quote, {bom_id: number} + {bom_id: reason} ({} on every older record)
+        "qty_overrides":           qty_override.saved(result_data)[0],
+        "qty_override_reasons":    qty_override.saved(result_data)[1],
         "body_option_selections":    input_state.get("body_option_selections") or {},
         # v1.51 — restores the saved PU foam grade on edit-load; a record with no
         # key reads as 32D.

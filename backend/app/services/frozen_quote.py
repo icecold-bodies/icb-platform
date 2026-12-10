@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 
 from ..database import Formula, GlobalVariable, Material
 from ..formula_engine import _VAR_TOKEN_RE, calculate_bom
+from . import qty_override
 
 #: What a stored line must carry to be replayed (present on every record since the 2 Jun 2026 import).
 LINE_KEYS = ("formula", "unit_price", "waste_pct", "section_multiplier", "quantity", "line_cost")
@@ -254,6 +255,10 @@ def replay_body(db, rec, data: dict, body: dict) -> dict:
             "excluded_reason":     reason,
             "excluded_by":         by,
         })
+    # RT13 — quantities set for this quote: the payload's (a reverted one goes back to the saved formula's quantity);
+    # a page older than RT13 sends none, and the quote keeps the ones it was saved with
+    qty, qty_why = qty_override.for_replay(body, data)
+    qty_override.apply(bom_items, qty, qty_why)
     free_hand_lines = _append_free_hand_lines(bom_items, body, body.get("optional_sections_enabled") or [])
 
     body_vars = {str(k): v for k, v in (data.get("body_variables") or {}).items()}

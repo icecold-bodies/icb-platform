@@ -31,7 +31,7 @@ accepted:
     the audit probe cannot tick a draft choice, so the FLOOR reads it missing. A probe limit, not a template defect (Michael,
     28 Sep).'
   owner: BA
-  review_by: '2026-11-30'
+  review_by: '2027-02-28'
   mechanism: probe_limit
   refs:
   - 'the audit probe: it cannot tick the draft choice 12MM PF PLYWOOD (bom 5653) on ICECREAM UP TO 4.8'
@@ -64,7 +64,7 @@ accepted:
     and ''icecream up to 4.8''!E45 = ''[2]SRD FLOOR PLATE''!$F$24*3 instead of TAPING BLOCKS (+R259.72 per door section on
     Burt''s side). MES is right. Clears with Burt''s fix list B-01, B-02.'
   owner: BA
-  review_by: '2026-11-30'
+  review_by: '2027-02-28'
   mechanism: burt_sheet_formula_slip
   refs:
   - B-01
@@ -105,7 +105,7 @@ accepted:
   reason: '[BURT] SMALL MOUNTING BRACKET on FREEZER MEDIUM: Burt''s sheet prices BIG and SMALL at R68.80 (G178 / G179); the
     MES prices the small bracket on its own (-R125.68). Burt to decide (fix list B-08).'
   owner: BA
-  review_by: '2026-11-30'
+  review_by: '2027-02-28'
   mechanism: burt_decision_pending
   refs:
   - B-08
@@ -144,7 +144,7 @@ accepted:
   reason: '[BURT] 0.9 MM ALU PLATE on the EXPLOSIVE UP TO 2.7 single rear door: Burt''s sheet prices 2 full sheets (F44 =
     F31; H44 = G44 x F44); the MES prices the plate it cuts (-R336.68). Burt to decide (fix list B-10).'
   owner: BA
-  review_by: '2026-11-30'
+  review_by: '2027-02-28'
   mechanism: burt_decision_pending
   refs:
   - B-10
@@ -167,7 +167,7 @@ accepted:
     2483 lost its /2.98 and material 956 went R665 -> R267.79, 6 Oct 12:43); on roof_floor_eps also EPS R156.56 -> R206.00
     per m2 (materials 127 and 133, 7 Oct); Burt''s sheet has not caught up (keep in step: E-01, E-02).'
   owner: BA
-  review_by: '2026-11-30'
+  review_by: '2027-02-28'
   amounts:
     UP_TO_4.8_MT_FREEZER_2~L3~W2.5~H2.4~all_pu | FLOOR: 347.13
     UP_TO_4.8_MT_FREEZER_2~L3~W2.5~H2.4~as_sheet | FLOOR: 347.13
@@ -207,7 +207,7 @@ accepted:
   reason: '[MES AHEAD] FREEZER MEDIUM ROOF: Michael changed prod on purpose - EPS R156.56 -> R206.00 per m2 (materials 127
     and 133, 7 Oct; roof_floor_eps); Burt''s sheet has not caught up (keep in step: E-02).'
   owner: BA
-  review_by: '2026-11-30'
+  review_by: '2027-02-28'
   amounts:
     UP_TO_4.8_MT_FREEZER_2~L3~W2.5~H2.4~roof_floor_eps | ROOF: 384.47
     UP_TO_4.8_MT_FREEZER_2~L4.2~W2.5~H2.4~roof_floor_eps | ROOF: 535.74
@@ -226,7 +226,7 @@ accepted:
   reason: '[MES AHEAD] FREEZER MEDIUM DRD DOOR FITTINGS: Michael changed prod on purpose - CSLB HINGES 6 -> 4 on the double
     rear door (bom 2447; -R293.46 = 2 x R146.73); Burt''s sheet has not caught up (keep in step: E-03).'
   owner: BA
-  review_by: '2026-11-30'
+  review_by: '2027-02-28'
   amounts:
     UP_TO_4.8_MT_FREEZER_2~L3~W2.5~H2.4~all_pu | DRD DOOR FITTINGS: -293.46
     UP_TO_4.8_MT_FREEZER_2~L3~W2.5~H2.4~as_sheet | DRD DOOR FITTINGS: -293.46

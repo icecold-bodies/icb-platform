@@ -165,6 +165,10 @@ let trailerDefaults = {};
 let allCustomers = [];
 let calcTimer = null;
 let priceOverrides = {};  // bomId (string) → { newPrice, originalPrice, materialId }
+// RT13 — "Edit quantity for this quote": bomId (string) → { qty, reason }. The typed number IS the quantity costed (no
+// waste, no section multiplier); the server checks it (0 or more, reason 5+) and marks the line (qty_override,
+// qty_calculated, qty_override_reason), which is what the Qty cell draws from. The template is never written.
+let qtyOverrides = {};
 const OVERRIDE_SESSION_KEY = 'bom_price_overrides';
 // MIRROR-TO-MES: needs-review — edit-mode block (this comment + editCalculation/
 // rebuildOverridesFromSaved/showEditBanner/cancelEdit/editSaveAction + the
@@ -1358,14 +1362,15 @@ function importUpdatedBadge(stampStr) {
 
 function saveOverridesToSession() {
   const tid = document.getElementById('trailer-select')?.value;
-  if (!tid || !Object.keys(priceOverrides).length) {
+  if (!tid || (!Object.keys(priceOverrides).length && !Object.keys(qtyOverrides).length)) {
     sessionStorage.removeItem(OVERRIDE_SESSION_KEY);
     return;
   }
   sessionStorage.setItem(OVERRIDE_SESSION_KEY, JSON.stringify({
     trailer_id: String(tid),
     user_id: CURRENT_USER_ID,
-    overrides: priceOverrides
+    overrides: priceOverrides,
+    qty_overrides: qtyOverrides,   // RT13 — the quote's quantities ride the same round trip
   }));
 }
 
@@ -1381,6 +1386,7 @@ function restoreOverridesFromSession(tid) {
     const data = JSON.parse(raw);
     if (String(data.trailer_id) !== String(tid)) return 0;
     if (data.user_id !== undefined && data.user_id !== CURRENT_USER_ID) return 0;
+    if (data.qty_overrides && typeof data.qty_overrides === 'object') qtyOverrides = data.qty_overrides;   // RT13
     const entries = Object.entries(data.overrides || {});
     if (!entries.length) return 0;
     priceOverrides = data.overrides;
@@ -1391,6 +1397,7 @@ function restoreOverridesFromSession(tid) {
 function clearOverrideSession() {
   sessionStorage.removeItem(OVERRIDE_SESSION_KEY);
   priceOverrides = {};
+  qtyOverrides = {};   // RT13 — wherever the quote's prices start clean, so do its quantities
 }
 
 // ── WO v1.39.9 — preserve the in-progress costing across the permanent-price
@@ -1587,6 +1594,10 @@ function showCtxMenu(e, materialId, materialName, originalPrice, bomId, formula)
   }
   // Show/hide formula option only when we have a BOM record to edit
   document.getElementById('ctx-edit-formula-item').style.display = bomId ? 'flex' : 'none';
+  // RT13 — "Edit quantity for this quote" changes a CALCULATED line, so it shows only on one; a quote that opened
+  // read-only changes nothing until it is re-priced
+  const _qItem = document.getElementById('ctx-edit-qty-item');
+  if (_qItem) _qItem.style.display = (!_frozenReadOnly && _qtyLine(bomId)) ? 'flex' : 'none';
   // Render off-screen first so we can measure the real height, then position.
   menu.style.left    = '-9999px';
   menu.style.top     = '-9999px';
@@ -1617,6 +1628,116 @@ function ctxEditQuoteOnly() {
   const { materialId, materialName, originalPrice, bomId } = menu.dataset;
   hideCtxMenu();
   openQuotePriceModal(bomId, materialId, materialName, parseFloat(originalPrice));
+}
+
+// RT13 — the calculated line a quantity for this quote applies to (a BOM row's line in the last result)
+function _qtyLine(bomId) {
+  if (!bomId || !lastResult || !Array.isArray(lastResult.items)) return null;
+  return lastResult.items.find(it => it && !it.free_hand && it.bom_id != null && String(it.bom_id) === String(bomId)) || null;
+}
+
+function ctxEditQuantity() {
+  const menu = document.getElementById('bom-ctx-menu');
+  const { bomId, materialName } = menu.dataset;
+  hideCtxMenu();
+  openQuoteQtyModal(bomId, materialName);
+}
+
+// RT13 — "Edit quantity for this quote" (mock-up 04): the quantity the template calculates, the number to cost
+// instead, and the reason (5+, the audit trail). No price is shown here.
+function openQuoteQtyModal(bomId, materialName) {
+  const line = _qtyLine(bomId);
+  if (!line) { toast('Calculate the quote first, then change the quantity on its line.', 'warn'); return; }
+  const key  = String(bomId);
+  const ov   = qtyOverrides[key];
+  const calc = line.qty_override != null ? line.qty_calculated : line.quantity;
+  const unit = line.unit || '';
+  document.getElementById('qqty-mat-name').textContent = materialName || line.material || '';
+  document.getElementById('qqty-current').textContent  = fmtNum(calc, 3) + (unit ? ' ' + unit : '');
+  document.getElementById('qqty-unit').textContent     = unit;
+  const inp = document.getElementById('qqty-input');
+  inp.value = ov ? ov.qty : (+Number(line.quantity).toFixed(4));
+  const reasonEl = document.getElementById('qqty-reason');
+  reasonEl.value = ov ? (ov.reason || '') : '';
+  reasonEl.classList.remove('input-error');
+  inp.classList.remove('input-error');
+  const hint = document.getElementById('qqty-reason-hint');
+  hint.style.color = '';
+  hint.textContent = 'Required — minimum 5 characters. Saved with the quote and shown as a tooltip on the line item.';
+  const revert = document.getElementById('qqty-revert');
+  revert.style.display = ov ? '' : 'none';
+  revert.textContent = '↺ Revert to calculated (' + fmtNum(calc, 3) + ')';
+  const modal = document.getElementById('modal-quote-qty');
+  modal.dataset.bomId = key;
+  modal.classList.remove('hidden');
+  setTimeout(() => inp.select(), 80);
+}
+
+function saveQuoteQty() {
+  const modal    = document.getElementById('modal-quote-qty');
+  const bomId    = modal.dataset.bomId;
+  const inp      = document.getElementById('qqty-input');
+  const reasonEl = document.getElementById('qqty-reason');
+  const hint     = document.getElementById('qqty-reason-hint');
+  const raw      = String(inp.value || '').trim();
+  const qty      = Number(raw);
+  const reason   = (reasonEl.value || '').trim();
+  if (!bomId) { toast('BOM row not identified', 'warn'); return; }
+  if (raw === '' || !Number.isFinite(qty) || qty < 0) {
+    inp.classList.add('input-error');
+    toast('Enter a quantity of 0 or more', 'warn');
+    inp.focus();
+    return;
+  }
+  if (reason.length < 5) {
+    reasonEl.classList.add('input-error');
+    hint.style.color = 'var(--red)';
+    hint.textContent = 'Reason is required (minimum 5 characters).';
+    reasonEl.focus();
+    return;
+  }
+  qtyOverrides[bomId] = { qty: +qty.toFixed(4), reason };
+  closeModal('modal-quote-qty');
+  saveOverridesToSession();
+  _scrollToBomId = bomId;
+  if (bomData.length) runCalc();
+}
+
+function revertQuoteQty() {
+  const modal = document.getElementById('modal-quote-qty');
+  const bomId = modal.dataset.bomId;
+  delete qtyOverrides[bomId];
+  closeModal('modal-quote-qty');
+  saveOverridesToSession();
+  _scrollToBomId = bomId;
+  if (bomData.length) runCalc();
+}
+
+// RT13 — the quote's quantities as the wire carries them: {bomId: number} + {bomId: reason}
+function _qtyOverridesPayload() {
+  const qty = {}, why = {};
+  Object.entries(qtyOverrides || {}).forEach(([bid, o]) => {
+    if (!o || o.qty == null) return;
+    qty[bid] = +o.qty;
+    why[bid] = o.reason || '';
+  });
+  return { qty, why };
+}
+
+// RT13 — restore the quote's quantities on Edit / recall: the UI snapshot, else the saved by-BOM map + reasons
+function _restoreQtyOverrides(snapQty, savedQty, savedReasons) {
+  qtyOverrides = {};
+  const src = (snapQty && typeof snapQty === 'object' && Object.keys(snapQty).length) ? snapQty : null;
+  if (src) {
+    Object.entries(src).forEach(([bid, o]) => {
+      if (o && o.qty != null) qtyOverrides[String(bid)] = { qty: +o.qty, reason: o.reason || '' };
+    });
+    return;
+  }
+  Object.entries(savedQty || {}).forEach(([bid, q]) => {
+    if (q == null) return;
+    qtyOverrides[String(bid)] = { qty: +q, reason: (savedReasons && savedReasons[bid]) || '' };
+  });
 }
 
 function ctxEditPermanentSection() {
@@ -2456,6 +2577,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Enter key in quote-price modal
   document.getElementById('qprice-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') saveQuotePrice();
+  });
+  // RT13 — Enter in the quantity box applies it (the reason box takes Enter as a newline)
+  document.getElementById('qqty-input')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveQuoteQty();
   });
 
   // Ctrl+Enter saves formula (Enter alone is a newline in the textarea)
@@ -3320,6 +3445,8 @@ async function editCalculation(recordId) {
     } else {
       rebuildOverridesFromSaved(payload.overrides, payload.override_reasons);
     }
+    // RT13 — and the quantities set for this quote, the same way (snapshot, else the saved by-BOM map)
+    _restoreQtyOverrides(snap.qty_overrides, payload.qty_overrides, payload.qty_override_reasons);
     saveOverridesToSession();
 
     // 4) Profit ratio + chassis selection.
@@ -3570,7 +3697,7 @@ function _buildUiSnapshot() {
   (bomData || []).forEach(r => {
     if (r && r.variable_value != null) bodyVars[String(r.id)] = Number(r.variable_value);
   });
-  return {
+  const snap = {
     body_option_selections:    { ...bodyOptionSelections },
     drd_srd:                   { ...drdSrdEnabled },
     draft_flag_state:          { ...draftFlagState },
@@ -3585,6 +3712,9 @@ function _buildUiSnapshot() {
     chassis:                   getChassisSelection(),
     body_variables:            bodyVars,
   };
+  // RT13 — the quote's quantities (only when it has one, so every other snapshot is stored as before)
+  if (Object.keys(qtyOverrides || {}).length) snap.qty_overrides = JSON.parse(JSON.stringify(qtyOverrides));
+  return snap;
 }
 
 // Acceptance gate: confirm the freshly-recomputed edit matches the saved quote.
@@ -4363,6 +4493,7 @@ async function loadBOM(options = {}) {
     lastRecordId = null;
     _resetSavedOnce();   // v1.49 rule 2 - a fresh costing may be saved
     priceOverrides = {};
+    qtyOverrides = {};   // RT13 — a different body has different lines
     bodyOptionSelections = {};
     drdSrdEnabled = {};
     // RT2 R6 — a fresh costing opens on its BODY's default grade (Body
@@ -6952,6 +7083,13 @@ function _buildCalcPayload(tid) {
     // so a costing without them sends exactly the pre-v1.47 payload.
     free_hand_lines: freeHandLines.length ? freeHandLines.map(_fhWireLine) : undefined,
   };
+  // RT13 — quantities set for this quote. Omitted when there are none, so such a costing sends the payload it sent
+  // before RT13.
+  const _qo = _qtyOverridesPayload();
+  if (Object.keys(_qo.qty).length) {
+    payload.qty_overrides = _qo.qty;
+    payload.qty_override_reasons = _qo.why;
+  }
 
   // Edit-replay (legacy records with no snapshot): reproduce the saved result
   // exactly — include only the saved-included rows with their saved formulas, and
@@ -6988,6 +7126,10 @@ function _buildFrozenPayload(tid) {
     user_excluded_bom_ids: (window.OptionalSections && tid) ? [...window.OptionalSections.loadRowExcl(+tid, 'c1')] : [],
     optional_sections_enabled: (window.OptionalSections && tid) ? [...window.OptionalSections.loadEnabled(+tid)] : [],
     free_hand_lines: freeHandLines.length ? freeHandLines.map(_fhWireLine) : undefined,
+    // RT13 — ALWAYS sent on a saved quote ({} included): the payload is the authority, so a quantity the user
+    // reverted goes back to the saved formula's (a page without the key keeps the saved quantities)
+    qty_overrides: _qtyOverridesPayload().qty,
+    qty_override_reasons: _qtyOverridesPayload().why,
   };
 }
 
@@ -7781,6 +7923,15 @@ function renderBOMWithCosts(items, bomRef) {
       const ovTooltip   = isOv && ov.reason ? `Reason: ${ov.reason}` : (isOv ? 'Quote-only price override' : null);
       const tooltipText = ovTooltip || bulkTip || outdatedLabel || recentLabel;
       const tooltipAttr = _priceTipAttrs(tooltipText);
+      // RT13 — a quantity set for this quote (mock-up 05): the server's line carries it, so a saved quote opened for
+      // Edit shows it straight from its stored lines. The typed number in red with *, the calculated one struck below.
+      const isQtyOv     = it.qty_override != null;
+      const qtyCell     = isQtyOv
+        ? `class="price-override-cell"${_priceTipAttrs('Quantity set for this quote. Reason: ' + (it.qty_override_reason || ''))}`
+        : '';
+      const qtyHtml     = isQtyOv
+        ? `${fmtNum(it.quantity,3)} ${it.unit}<span class="override-badge">*</span><div data-testid="qty-calculated" style="font-size:10px;color:var(--text-dim);text-decoration:line-through">${fmtNum(it.qty_calculated,3)} ${it.unit}</div>`
+        : (it.formula_error ? '— err —' : fmtNum(it.quantity,3) + ' ' + it.unit);
       const priceCell   = priceCls ? `class="${priceCls}"${tooltipAttr}` : (tooltipAttr ? tooltipAttr : '');
       const badge       = isOv ? '<span class="override-badge">*</span>' : '';
       const updatedBadge = importUpdatedBadge(bRef?.price_updated_at);
@@ -7873,9 +8024,9 @@ function renderBOMWithCosts(items, bomRef) {
           ${it.formula_error ? `<div style="font-size:10px;font-weight:700;color:#e53935;margin-top:2px" title="${it.formula_unknown_vars && it.formula_unknown_vars.length ? 'Unknown token(s): {' + it.formula_unknown_vars.join('}, {') + '}' : 'Formula could not be evaluated'}">&#x26A0; Calculation Error ?${it.formula_unknown_vars && it.formula_unknown_vars.length ? ' — unknown: {' + escHtml(it.formula_unknown_vars.join('}, {')) + '}' : ''}</div>` : ''}
           ${skinSubtitle}${tapingSubtitle}${floorSubtitle}${cleatSubtitle}
         </td>
-        <td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:${it.formula_error ? '#e53935' : 'var(--text-dim)'};white-space:nowrap">${it.formula_error ? '— err —' : fmtNum(it.quantity,3) + ' ' + it.unit}</td>
+        <td ${qtyCell} data-testid="calc-qty" style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:${isQtyOv ? 'var(--red)' : (it.formula_error ? '#e53935' : 'var(--text-dim)')};white-space:nowrap">${qtyHtml}</td>
         <td ${priceCell} style="padding:5px 8px;text-align:right;font-family:var(--font-mono);white-space:nowrap">${unitPrice}</td>
-        <td class="calc-line-cost"${_ruleZeroTip} style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:${_ruleZeroed ? '#e53935' : (isOv ? 'var(--red)' : 'var(--text-head)')};font-weight:${_ruleZeroed ? 700 : 600};white-space:nowrap">${it.excluded ? '<span style="color:var(--text-dim)">—</span>' : lineCost}</td>
+        <td class="calc-line-cost"${_ruleZeroTip} style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:${_ruleZeroed ? '#e53935' : ((isOv || isQtyOv) ? 'var(--red)' : 'var(--text-head)')};font-weight:${_ruleZeroed ? 700 : 600};white-space:nowrap">${it.excluded ? '<span style="color:var(--text-dim)">—</span>' : lineCost}</td>
       </tr>`;
     });
   }
@@ -8441,6 +8592,8 @@ async function recallValidatedReference(refId) {
     } else {
       rebuildOverridesFromSaved(payload.overrides, payload.override_reasons);
     }
+    // RT13 — the reference's quantities ride along too, so the recalled load balances
+    _restoreQtyOverrides(snap.qty_overrides, payload.qty_overrides, payload.qty_override_reasons);
     saveOverridesToSession();
 
     restoreEditRatio(payload.ratio_value, snap.ratio);
@@ -10928,6 +11081,7 @@ function enterRepairMode() {
   _resetSavedOnce();   // v1.49 rule 2 - a fresh costing may be saved
   lastResult = null;
   priceOverrides = {};
+  qtyOverrides = {};   // RT13 — a repair has no BOM lines
   discountKind = null; discountInput = 0;
   _setRepairDocNumber(null);   // a fresh repair has no document number yet
   renderRepairSurface();

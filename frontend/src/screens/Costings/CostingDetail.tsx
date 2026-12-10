@@ -1243,6 +1243,10 @@ interface BomRow {
   waste_pct?: number | null
   line_cost?: number
   excluded?: boolean
+  // RT13 — a quantity set for this quote (the line's own keys; absent on every other line)
+  qty_override?: number | null
+  qty_calculated?: number | null
+  qty_override_reason?: string | null
 }
 
 // v1.42 — Body options panel: door type / insulation / floor type as selected on
@@ -1430,24 +1434,44 @@ function LiveBom({ calculationId, mode }: { calculationId: number | null; mode: 
               </tr>
               {!collapsed.has(g.cat) && (
                 <>
-                  {g.items.map((l, i) => (
+                  {g.items.map((l, i) => {
+                    // RT13 — a quantity set for this quote is never invisible to whoever checks the costing: the
+                    // typed number in red with *, the calculated one struck below, the reason under the material.
+                    const qtyOv = l.qty_override != null
+                    const qtyTip = qtyOv ? `Quantity set for this quote. Reason: ${l.qty_override_reason ?? ''}` : undefined
+                    const fmtQty = (n: number) =>
+                      n.toLocaleString('en-ZA', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+                    return (
                     // v1.54 — rows render in the order the server sends, which is the
                     // calculator's (services/bom_order); the hooks let a journey prove it.
                     <tr key={`${l.bom_id ?? l.material_code ?? l.material}-${i}`} className="border-t border-line"
                         data-testid="live-bom-row" data-bom-id={l.bom_id ?? ''}>
                       <td className="px-3 py-2" />
-                      <td className="px-3 py-2 text-body">{l.material}</td>
+                      <td className="px-3 py-2 text-body">
+                        {l.material}
+                        {qtyOv && (
+                          <div data-testid="live-bom-qty-note" className="text-[10px] text-status-red">
+                            qty set for this quote — {l.qty_override_reason ?? ''}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-3 py-2 font-mono text-xs text-muted">{l.material_code ?? '—'}</td>
                       <td className="px-3 py-2 font-mono text-xs text-muted">{l.formula ?? ''}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {(l.quantity ?? 0).toLocaleString('en-ZA', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
+                      <td className={`px-3 py-2 text-right tabular-nums${qtyOv ? ' text-status-red' : ''}`}
+                          title={qtyTip} data-testid={qtyOv ? 'live-bom-qty-override' : undefined}>
+                        {fmtQty(l.quantity ?? 0)}
+                        {qtyOv && <span className="ml-0.5 text-[10px]">*</span>}
+                        {qtyOv && l.qty_calculated != null && (
+                          <div className="text-[10px] text-muted line-through">{fmtQty(l.qty_calculated)}</div>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-xs text-muted">{l.unit ?? ''}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{zar(l.unit_price ?? 0, { decimals: true })}</td>
                       <td className="px-3 py-2 text-right tabular-nums text-muted">{l.waste_pct ? `${l.waste_pct}%` : ''}</td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums">{zar(l.line_cost ?? 0, { decimals: true })}</td>
+                      <td className={`px-3 py-2 text-right font-semibold tabular-nums${qtyOv ? ' text-status-red' : ''}`}>{zar(l.line_cost ?? 0, { decimals: true })}</td>
                     </tr>
-                  ))}
+                    )
+                  })}
                   {/* Per-category subtotal — dim right-aligned label + accent value */}
                   <tr className="border-t border-line bg-surface-alt/40">
                     <td colSpan={8} className="px-3 py-1.5 text-right text-xs text-muted">{g.cat} subtotal</td>

@@ -631,6 +631,14 @@
       <div style="font-size:11px;color:var(--text-dim)">Highlighted red · not saved permanently</div>
     </div>
   </div>
+  {# RT13 — the quantity for THIS quote only (shown on a calculated line; calculator.js showCtxMenu) #}
+  <div class="ctx-menu-item" id="ctx-edit-qty-item" data-testid="ctx-edit-qty" onclick="ctxEditQuantity()">
+    <span class="ctx-icon" style="color:var(--red)">#</span>
+    <div>
+      <div style="font-weight:600">Edit quantity for this quote</div>
+      <div style="font-size:11px;color:var(--text-dim)">Highlighted red · not saved to the template</div>
+    </div>
+  </div>
   <div class="ctx-menu-item" id="ctx-edit-permanent-section-item" onclick="ctxEditPermanentSection()">
     <span class="ctx-icon" style="color:var(--blue-hi)">⊞</span>
     <div>
@@ -1249,6 +1257,41 @@
   </div>
 </div>
 
+<!-- RT13 — Quote-only QUANTITY modal (mock-up 04). No price is shown here: every role that costs a quote uses it. -->
+<div class="modal-backdrop hidden" id="modal-quote-qty">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <span class="modal-title" style="color:var(--red)"># Edit Quantity — This Quote Only</span>
+      <button class="btn btn-icon" onclick="closeModal('modal-quote-qty')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px;font-weight:600;color:var(--text-head);margin-bottom:4px" id="qqty-mat-name"></div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:16px">
+        Quantity now: <span style="font-family:var(--font-mono);color:var(--text)" id="qqty-current"></span>
+        <span style="margin-left:6px">(calculated by the template)</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">New quantity (<span id="qqty-unit"></span>)</label>
+        <input class="form-control" type="number" id="qqty-input" step="0.001" min="0"
+          style="font-size:16px;font-family:var(--font-mono)" placeholder="0"/>
+        <div class="form-hint" style="color:var(--red)">This quantity is costed exactly as typed (waste is not added) and applies only to this quote. The body template is not changed.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantity change reason <span style="color:var(--red)">*</span></label>
+        <textarea class="form-control" id="qqty-reason" rows="2" maxlength="500"
+          placeholder="Why is this quantity being changed? (min 5 characters)"
+          style="font-size:13px;resize:vertical"></textarea>
+        <div class="form-hint" id="qqty-reason-hint">Required — minimum 5 characters. Saved with the quote and shown as a tooltip on the line item.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="qqty-revert" style="margin-right:auto;color:var(--blue-hi);border-color:var(--blue-hi);display:none" onclick="revertQuoteQty()">↺ Revert to calculated</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-quote-qty')">Cancel</button>
+      <button class="btn btn-primary" id="qqty-apply" style="background:var(--red);border-color:var(--red)" onclick="saveQuoteQty()">Apply to This Quote</button>
+    </div>
+  </div>
+</div>
+
 <!-- Taping block permanent-edit warning modal -->
 <div class="modal-backdrop hidden" id="modal-taping-perm-warning">
   <div class="modal" style="max-width:400px">
@@ -1711,7 +1754,7 @@ const canCaptureForUser = {{ 'true' if user_can(user, 'costings.capture_for_user
    v=172 rather than either of them: both 170 and 171 have already been
    served, so a fresh number is the only value guaranteed not to hit a
    stale cached copy of one lane's file. #}
-<script defer src="/static/js/calculator.js?v=192"></script>
+<script defer src="/static/js/calculator.js?v=193"></script>
 <script>
 // ── Body Type Parameters accordion ──────────────────────────────────────────
 function toggleBTP() {

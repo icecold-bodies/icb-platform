@@ -185,6 +185,12 @@ def calculate_bom(bom_items: list, dims: dict, body_variables: dict | None = Non
             formula_error = bool(_err) or bool(_unknown)
         section_mult = float(bom.get("section_multiplier") or 1.0)
         qty = qty_raw * section_mult * (1 + waste_pct / 100)
+        # RT13 — a quantity set for this quote (services/qty_override) IS the quantity costed: the typed number, with
+        # no section multiplier and no waste added. The calculated one is kept beside it for the page and the record.
+        qty_override = None if bom.get("free_hand") else bom.get("qty_override")
+        qty_calculated = qty
+        if qty_override is not None:
+            qty = float(qty_override)
         line_cost = qty * price
 
         item = {
@@ -211,6 +217,12 @@ def calculate_bom(bom_items: list, dims: dict, body_variables: dict | None = Non
         # line's payload (and every saved snapshot of it) stays byte-identical.
         if excluded and bom.get("excluded_by"):
             item["excluded_by"] = bom["excluded_by"]
+        # RT13 — attached only on a line whose quantity was set for this quote, so every other line (and every saved
+        # snapshot of it) stays byte-identical, and the costing audit, which never sets one, cannot move.
+        if qty_override is not None:
+            item["qty_override"] = round(qty, 4)
+            item["qty_calculated"] = round(qty_calculated, 4)
+            item["qty_override_reason"] = bom.get("qty_override_reason") or ""
         # Free-hand markers are attached only on free-hand lines, so a normal
         # costing's items payload stays byte-identical to before (a big freezer
         # body already serialises ~200 KB of items).

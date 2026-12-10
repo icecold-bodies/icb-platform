@@ -4,6 +4,28 @@ All notable changes to the ICB Platform monorepo are recorded here.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
+## v1.64.0 — 2026 December (deploy line `backport/v1.39-base`): edit a line's quantity for one quote
+
+What changes for the people who quote:
+
+- **"Edit quantity for this quote".** On the calculator, right-click a material line: under "Edit price for this
+  quote" there is now "Edit quantity for this quote". It sets that line's quantity for this one quote only, and asks
+  for a reason (5 characters or more). The template and every other quote stay as they are.
+- **The changed quantity is marked wherever the quote is checked.** The line's Qty shows a red `*` with the
+  calculated quantity struck through below it, and the reason goes with the line — on the calculator, on the costing
+  report, and on the costing's page in the MES app. A quote with no changed quantity looks and prices exactly as before.
+- **The quantity is kept with the quote.** Saving, opening it again (Edit), a new revision, and "Update to today's
+  prices" all keep it.
+
+Nothing else moves: no database change (alembic stays 0053), no new route, nothing installed, and how a costing
+prices without a changed quantity is unchanged. Behind the scenes, the costing audit's accepted differences are
+re-dated to review by 2027-02-28 (#238: the same seven differences, the same amounts — a new date, not a new
+acceptance), so the audit on prod reads ACCEPTED again where it read EXPIRED since 1 December. The MES app is
+rebuilt; the calculator's script is `calculator.js?v=193` (`calculator2.js` stays `?v=129`). Everyone reloads
+(Ctrl+F5) after the update. The results page still says **"Official quotes are issued from SAP."**
+
+Built by RT13 (#237, #238); released by RT14 (prod runbook: `docs/runbooks/prod-deploy-v1.64.0.md`).
+
 ## v1.63.0 — 2026 October (deploy line `backport/v1.39-base`): revisions visible, accept by record
 
 What changes for the people who quote:

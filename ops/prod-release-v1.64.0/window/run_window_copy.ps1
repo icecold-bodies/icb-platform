@@ -13,7 +13,7 @@ $Kits = '__KITS__'.Split(' ')
 # RT12_RULING_1 (7), kept by RT14_DISPATCH default 6: the laptop's C: drive swung between 1.7 and 24.6 GB free
 # on 12-13 Nov. The window's lines write
 # little (the fetch's tar, ~25 MB), but a full disk mid-window would stop a paste half-way: under 5 GB free, STOP before
-# anything reaches prod. RT14_SIM_FREE_GB exists for the PowerShell 5.1 sim's negative control only.
+# anything reaches prod. RT14_SIM_FREE_GB exists for the PowerShell 5.1 sim only (its disk NC; its own pastes on a low laptop).
 $FreeGb = [math]::Round((Get-PSDrive C).Free / 1GB, 1)
 if ($env:RT14_SIM_FREE_GB) { $FreeGb = [double]$env:RT14_SIM_FREE_GB }
 Write-Host "== C: free: $FreeGb GB (the window needs 5 GB or more)"

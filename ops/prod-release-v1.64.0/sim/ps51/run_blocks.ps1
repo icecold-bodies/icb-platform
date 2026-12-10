@@ -218,6 +218,14 @@ if ($s.Count -eq 1 -and $s[0].Groups['cmd'].Value -eq '"C:\Users\micge\Documents
   Ok ":8000 start line (block B) names Michael's own start.bat by its full path (it exists; not run here: :8000 is Michael's)"
 } else { Bad "the :8000 start block is missing or not the one quoted path" }
 
+# The copy line reads THIS laptop's C: drive. Under 5 GB the real drive would stop the sim's window at step 1 (as it
+# must stop Michael's): the sim then plays 12 GB for its own pastes, says so, and the disk NC below plays 2.3 GB.
+$realFree = [math]::Round((Get-PSDrive C).Free / 1GB, 1)
+$SimFree = ''
+if ($realFree -lt 5) {
+  $SimFree = '12.0'; $env:RT14_SIM_FREE_GB = $SimFree
+  Write-Host "  info  this laptop's C: has $realFree GB free (under 5: Michael's step 1 would STOP [DISK] now); the sim's pastes play $SimFree GB"
+}
 Write-Host "== the window, in order (the page's All clicks are played by click_all.sh; the view-only acceptance is a browser step), then the close"
 $logs = @{}
 foreach ($k in $order) {
@@ -279,7 +287,7 @@ if ($Script:LastRc -eq 1 -and ($o -match 'STOP \[WHERE\]') -and ($o -match 'It s
 $env:RT14_SIM_FREE_GB = '2.3'
 $before = @(Get-ChildItem $Req -Filter '*.req').Count
 $o = Invoke-Paste "powershell -NoProfile -ExecutionPolicy Bypass -File `"$Stage\run_window_copy.ps1`"" 'nc-disk-full'
-$env:RT14_SIM_FREE_GB = ''
+$env:RT14_SIM_FREE_GB = $SimFree
 $calls = @(Get-ChildItem $Req -Filter '*.req').Count - $before
 if ($Script:LastRc -eq 1 -and ($o -match 'STOP \[DISK\]: C: has 2.3 GB free; the window needs 5 GB or more') -and $calls -eq 0) { Ok "C: under 5 GB free: STOP [DISK] with the plain message, exit 1, no ssh/scp call" } else { Bad "disk full: exit $Script:LastRc, $calls ssh/scp call(s) $o" }
 # e. a tampered helper

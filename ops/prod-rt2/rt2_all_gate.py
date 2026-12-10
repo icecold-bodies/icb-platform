@@ -106,7 +106,10 @@ def main(before_dir: str, after_dir: str, frm: str, to: str) -> int:
           f"EXPIRED after {len(still)}")
     for k in moved[:40]:
         b, a = before[k], after[k]
-        extra = "" if sig(b) != sig(a) else f" (the entry moved: review_by {sorted(review_bys(b))} -> {sorted(review_bys(a))})"
+        extra = ""
+        if sig(b)[1:] == sig(a)[1:] and entry(b, drop_review_by=False) != entry(a, drop_review_by=False):
+            rest = "the same" if entry(b, drop_review_by=True) == entry(a, drop_review_by=True) else "changed"
+            extra = f" (the entry: review_by {sorted(review_bys(b))} -> {sorted(review_bys(a))}, its other fields {rest})"
         print(f"   MOVED {name(k)}: before {sig(b)} · after {sig(a)}{extra}")
     for k in (only_b + only_a)[:20]:
         print(f"   ONLY {'before' if k in before else 'after '} {name(k)}")

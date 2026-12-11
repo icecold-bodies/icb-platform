@@ -1,0 +1,66 @@
+(the line above, as run: machine icb-mes-prod, db icb_platform @ 127.0.0.1:5432, head a0fac11984262d5626cc37db3ce498070c231f31, boot 2026-11-17 06:46:19 SAST, mode verify)
+== prod: db=icb_platform alembic=0053 code=a0fac11 mode=verify target=a0fac11 (v1.64.0) 2026-12-11T06:39:12+02:00
+== code + tag; the schema and the data do not move (no migration; the 4G factor is data)
+   PASS HEAD = a0fac11984262d5626cc37db3ce498070c231f31
+   PASS TAG_LOCAL = 8a08976ad05fab485884f7b94d3c20c43e20f6c2
+   PASS DESCRIBE = v1.64.0
+   PASS ALEMBIC = 0053
+   PASS FACTOR = 1.3170731707317074
+== the deployed audit: the prod list loads strictly (every entry pinned), is paired with the deployed snapshot, and carries #238's renewed review_by (2026-11-30 -> 2027-02-28, 7 entries)
+   PASS LIST = 7 336dd05e24138dfa56e94b85e3d719ae6a1cdb466480c0cf52b614ec388ddd5c pair=snapshot review_by=2027-02-28
+   PASS GOLDEN_MONTH = 2026-09
+== the environment key and autologin
+   PASS ENV_KEY = ICB_ENVIRONMENT=prod
+   PASS AUTOLOGIN_EMPTY = yes
+== service (the Python is new only if the service started after the code moved)
+   PASS ACTIVE = active
+   PASS RESTART_AFTER_CODE = yes
+   PASS WORKERS = 4
+   PASS BOOTSTRAP_FAILED = 0
+== tracebacks: counted from this deploy's restart only
+   pre-existing tracebacks in the 14 days before this deploy's restart (listed, not counted): 0
+   PASS TRACEBACKS_SINCE_RESTART = 0
+   PASS HEALTH = 200
+   PASS PYYAML = 6.0.2
+== RT11's letterhead code stays inert: weasyprint is NOT in the venv (nothing is installed), and the service logged the gate False at its start
+   PASS WEASYPRINT_IN_VENV = absent
+   PASS LETTERHEAD_GATE = False
+== the two calculators on disk: calculator.js loads ?v=193 with the target's bytes; calculator2.js stays ?v=129, the same bytes (before any door is asked for them)
+   PASS V_calculator.js = 193
+   PASS DISK_calculator.js = 73751fbeb35f5dcfeb9b11d3300b5035c994d6e1b81af87f4dec5b453f5c9d95
+   PASS V_calculator2.js = 129
+   PASS DISK_calculator2.js = bb218b79d7e194803c198d9a176700449cc62d3cc71950a3aabc460612284720
+== the SPA on disk: rebuilt by this deploy (a new bundle), carrying RT13's mark 'qty set for this quote'
+   PASS SPA_DISK_NAME = assets/index-IMy2Lt6K.js
+   PASS SPA_MARK_DISK = 1
+== door LOCAL (https://127.0.0.1): /health/version, no TEST banner, calculator.js?v=193 and calculator2.js?v=129 = the target, the SPA bundle served = the one built, the 47 no-session probes
+   PASS VERSION_LOCAL = v1.64.0
+   PASS ENVIRONMENT_LOCAL = prod
+   PASS NO_TEST_BANNER_LOCAL = 0/0
+   PASS calculator.js_LOCAL = 73751fbeb35f5dcfeb9b11d3300b5035c994d6e1b81af87f4dec5b453f5c9d95
+   PASS calculator2.js_LOCAL = bb218b79d7e194803c198d9a176700449cc62d3cc71950a3aabc460612284720
+   PASS SPA_LOCAL = 63d8fad0acad1dbb3128f43968757a2b17cf96940a30852a75f8705ef5d52107
+   PASS SPA_MARK_LOCAL = 1
+   PASS NOAUTH_LOCAL = all 47 as expected
+== door LAN (https://192.168.0.251): /health/version, no TEST banner, calculator.js?v=193 and calculator2.js?v=129 = the target, the SPA bundle served = the one built, the 47 no-session probes
+   PASS VERSION_LAN = v1.64.0
+   PASS ENVIRONMENT_LAN = prod
+   PASS NO_TEST_BANNER_LAN = 0/0
+   PASS calculator.js_LAN = 73751fbeb35f5dcfeb9b11d3300b5035c994d6e1b81af87f4dec5b453f5c9d95
+   PASS calculator2.js_LAN = bb218b79d7e194803c198d9a176700449cc62d3cc71950a3aabc460612284720
+   PASS SPA_LAN = 63d8fad0acad1dbb3128f43968757a2b17cf96940a30852a75f8705ef5d52107
+   PASS SPA_MARK_LAN = 1
+   PASS NOAUTH_LAN = all 47 as expected
+== door CF (https://mes.icecoldgrp.online): /health/version, no TEST banner, calculator.js?v=193 and calculator2.js?v=129 = the target, the SPA bundle served = the one built, the 47 no-session probes
+   PASS VERSION_CF = v1.64.0
+   PASS ENVIRONMENT_CF = prod
+   PASS NO_TEST_BANNER_CF = 0/0
+   PASS calculator.js_CF = 73751fbeb35f5dcfeb9b11d3300b5035c994d6e1b81af87f4dec5b453f5c9d95
+   PASS calculator2.js_CF = bb218b79d7e194803c198d9a176700449cc62d3cc71950a3aabc460612284720
+   PASS SPA_CF = 63d8fad0acad1dbb3128f43968757a2b17cf96940a30852a75f8705ef5d52107
+   PASS SPA_MARK_CF = 1
+   PASS NOAUTH_CF = all 47 as expected
+== no quote saved since the deploy (the saved costings: count + md5 of the whole rows; a difference is named row by row: id, quote, created, version, status, deleted)
+   PASS QUOTES_UNCHANGED_SINCE_DEPLOY = 106 9c506e27170ccef4e47cf79cd8334308
+
+######## VERIFY: 0 check(s) failed — tell the CA: /tmp/icb-release-v1.64.0/out-verify-20261211-063912

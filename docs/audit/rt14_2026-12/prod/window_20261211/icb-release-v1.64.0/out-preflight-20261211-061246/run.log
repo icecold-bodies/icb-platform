@@ -1,0 +1,60 @@
+(the line above, as run: machine icb-mes-prod, db icb_platform @ 127.0.0.1:5432, head 443a7b720cddac317daf8404096fd28033c9da8f, boot 2026-11-17 06:46:19 SAST, mode preflight)
+== prod: db=icb_platform alembic=0053 code=443a7b7 mode=preflight target=a0fac11 (v1.64.0) 2026-12-11T06:12:47+02:00
+== anchors
+   PASS ALEMBIC = 0053
+   PASS HEAD = 443a7b720cddac317daf8404096fd28033c9da8f
+   PASS TRACKED_CLEAN = 0
+== autologin: MES_DEMO_AUTOLOGIN_USER must be EMPTY on prod (only 'empty: yes/no' is ever printed)
+   PASS AUTOLOGIN_EMPTY = yes
+   PASS ENV_KEY = ICB_ENVIRONMENT=prod
+== the 4G factor (RT7_RULING_1A: exactly 5400/4100, set by Michael on 19 Oct; v1.64.0 does not touch it)
+   PASS FACTOR = 1.3170731707317074
+== served bytes today: calculator.js ?v=192 and calculator2.js ?v=129 (the pages on disk) = disk = v1.63.0's blobs, on the three doors in order; the SPA served = disk, without RT13's mark yet
+   PASS V_calculator.js = 192
+   PASS DISK_calculator.js = 9d2eb371677c7764288aa3177e4b1b98f42b6c29d74207baa84f17f475917a0c
+   PASS V_calculator2.js = 129
+   PASS DISK_calculator2.js = bb218b79d7e194803c198d9a176700449cc62d3cc71950a3aabc460612284720
+   PASS calculator.js_LOCAL = 9d2eb371677c7764288aa3177e4b1b98f42b6c29d74207baa84f17f475917a0c
+   PASS calculator.js_LAN = 9d2eb371677c7764288aa3177e4b1b98f42b6c29d74207baa84f17f475917a0c
+   PASS calculator.js_CF = 9d2eb371677c7764288aa3177e4b1b98f42b6c29d74207baa84f17f475917a0c
+   PASS calculator2.js_LOCAL = bb218b79d7e194803c198d9a176700449cc62d3cc71950a3aabc460612284720
+   PASS calculator2.js_LAN = bb218b79d7e194803c198d9a176700449cc62d3cc71950a3aabc460612284720
+   PASS calculator2.js_CF = bb218b79d7e194803c198d9a176700449cc62d3cc71950a3aabc460612284720
+   PASS SPA_DISK_NAME = assets/index-I5Myzg-I.js
+   PASS SPA_LOCAL = b53fac8457e3a943ddc034271826d7d7996be888e0ed0049db64530ab0323d41
+   PASS SPA_LAN = b53fac8457e3a943ddc034271826d7d7996be888e0ed0049db64530ab0323d41
+   PASS SPA_CF = b53fac8457e3a943ddc034271826d7d7996be888e0ed0049db64530ab0323d41
+   PASS SPA_MARK_NOT_YET = 0
+   SPA bundle assets/index-I5Myzg-I.js sha256 b53fac8457e3a943ddc034271826d7d7996be888e0ed0049db64530ab0323d41 (frontend/ changed in the range, 1 file(s): the deploy rebuilds it)
+   PASS HEALTH = 200
+== today, on the three doors in order: v1.63.0 answers, and RT4's no-session gate holds (no route is new in this release: no 404 is allowed)
+   PASS VERSION_LOCAL = v1.63.0
+   PASS NOAUTH_LOCAL = all 47 as expected
+   PASS VERSION_LAN = v1.63.0
+   PASS NOAUTH_LAN = all 47 as expected
+   PASS VERSION_CF = v1.63.0
+   PASS NOAUTH_CF = all 47 as expected
+   routes new in this release (404 on v1.63.0, so allowed 404 here and nowhere else): none
+== tracebacks (read only: the old code runs, nothing is counted)
+   (the old code still runs: tracebacks since its start @1796876422 are listed as pre-existing, not counted)
+   pre-existing tracebacks since the running service started: 0
+== PyYAML (installed by v1.59.0; this release installs nothing)
+   PASS PYYAML = 6.0.2
+== weasyprint is NOT in prod's venv (RT11 is parked; no manifest changes in this range)
+   PASS WEASYPRINT_IN_VENV = absent
+   letterhead gate the running service logged at its start: False (information only: the journal may have rotated; the deploy's restart must log False)
+== the SPA build tooling (icb-deploy.sh runs npm run build as icb)
+   PASS NPM = present
+   PASS NODE_MODULES = present
+== the tag is on origin BEFORE the window
+   PASS TAG_ON_ORIGIN = 8a08976ad05fab485884f7b94d3c20c43e20f6c2
+== backup location
+   PASS BACKUP_DIR = writable
+   free space: /dev/mapper/ubuntu--vg-ubuntu--lv   98G   11G   83G  12% /
+== deploy tooling on prod
+   PASS DEPLOY_SCRIPT = 012d701097d2671c6f0468479d600368e7ae3e2b5dc533bd57f8a5e671d23317
+   PASS ICB_SUDO = nopasswd
+   deploy record: completed 443a7b720cddac317daf8404096fd28033c9da8f (owner icb)
+   saved costings now (count md5): 106 9c506e27170ccef4e47cf79cd8334308
+
+######## PREFLIGHT PASSED — tell the CA: /tmp/icb-release-v1.64.0/out-preflight-20261211-061246

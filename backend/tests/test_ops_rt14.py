@@ -21,6 +21,11 @@ fail.
      names only; the cleanup's exact names.
   6. The runbook's paste blocks: ASCII, no placeholder, staged paths, the first and last lines the .ps1 really print;
      the view-only acceptance's own line, the prod URLs (NC: a placeholder / an unknown step).
+  7. The window's evidence (11 Dec 2026, RT14_RULING_1 Q1): re-read from the committed CSV reports, the All after =
+     the All before but for the one allowed change — 2 802 cells the same, 134 EXPIRED -> ACCEPTED with every other
+     column equal; the All after is byte-identical to RT12's 18 Nov reports; the OUTCOME records it, and every run.log
+     ends with its ######## line (NC: a cent, a cell still EXPIRED, a new acceptance, a missing cell; the All before
+     against 18 Nov; the runbook as committed before the window).
 Bash parts run the real kit code in Git Bash (skipped where there is no bash).
 """
 from __future__ import annotations
@@ -456,3 +461,159 @@ def test_the_kit_names_its_lane_and_place():
     st = (KIT / "mkstage_window.sh").read_text(encoding="utf-8")
     assert 'KITS="icb-release-v1.64.0 icb-rt2-all icb-rt2-doors"' in st or "icb-release-v1.64.0 icb-rt2-all icb-rt2-doors" in st
     assert "LANE=RT14" in st and "REBOOT_GUARD=1" in st
+
+
+# ── 7. the window's evidence (the OUTCOME, 11 Dec 2026; RT14_RULING_1 Q1: the one allowed change) ───────────────────
+EVIDENCE = ROOT / "docs" / "audit" / "rt14_2026-12" / "prod" / "window_20261211"
+PRE = EVIDENCE / "icb-rt2-all" / "out-pre-20261211-061506"
+POST = EVIDENCE / "icb-rt2-all" / "out-post-20261211-062228"
+RT12_POST = ROOT / "docs" / "audit" / "rt12_2026-11" / "prod" / "window_20261118" / "icb-rt2-all" / "out-post-20261118-200153"
+AFTER_COUNTS = {   # prod's audit after the deploy (= RT12's 18 Nov counts); before, every ACCEPTED read EXPIRED
+    "smoke": {"FLAG": 3, "ACCEPTED": 27, "PASS": 159, "SKIP": 45},
+    "chillers": {"PASS": 590, "SKIP": 126},
+    "freezers": {"FLAG": 16, "ACCEPTED": 64, "PASS": 493, "SKIP": 117},
+    "icecream": {"ACCEPTED": 40, "PASS": 416, "SKIP": 116, "UNVERIFIABLE": 40},
+    "explosive": {"ACCEPTED": 3, "PASS": 528, "SKIP": 117, "UNVERIFIABLE": 36},
+}
+RT12_SHA = {"smoke": "e201dfa3", "chillers": "62503edc", "freezers": "98ee10da", "icecream": "3a26c481",
+            "explosive": "91e16ca2"}     # RT12's OUTCOME: each pack's CSV, byte-identical in its four runs
+EXPIRED_REASON = re.compile(r"accepted entry (\d+) review_by 2026-11-30 has passed")
+
+
+def csv_rows(text: str) -> dict:
+    """One audit CSV report -> {(scenario, excel section, MES section): the whole row}."""
+    import csv
+    import io
+    rows = {}
+    for r in csv.DictReader(io.StringIO(text)):
+        key = (r["scenario_id"], r["section_excel"], r["section_mes"])
+        assert key not in rows, key
+        rows[key] = r
+    return rows
+
+
+def renewal(before: str, after: str):
+    """One pack's CSV before and after -> (same, renewed, moved keys, entries renewed). Renewed = EXPIRED with the
+    reason 'accepted entry N review_by 2026-11-30 has passed' before, ACCEPTED with no reason after, every other column
+    equal. Anything else that differs, a cell on one side only, or a cell still EXPIRED after, is moved."""
+    a, b = csv_rows(before), csv_rows(after)
+    same, renewed, moved, entries = 0, 0, [], set()
+    for k in sorted(a.keys() | b.keys()):
+        x, y = a.get(k), b.get(k)
+        if x == y and x["status"] != "EXPIRED":
+            same += 1
+            continue
+        m = EXPIRED_REASON.fullmatch(x["reason"]) if x and y else None
+        if (m and x["status"] == "EXPIRED" and y["status"] == "ACCEPTED" and y["reason"] == ""
+                and all(x[f] == y[f] for f in x if f not in ("status", "reason"))):
+            renewed += 1
+            entries.add(int(m[1]))
+        else:
+            moved.append(k)
+    return same, renewed, moved, entries
+
+
+def _pack(d: Path, pack: str) -> str:
+    return (d / "reports" / f"prod_{pack}.csv").read_text(encoding="utf-8")
+
+
+def _edit(text: str, pick, change) -> str:
+    """A copy of a CSV report with one row changed (the first row `pick` accepts)."""
+    import csv
+    import io
+    rows = list(csv.DictReader(io.StringIO(text)))
+    change(next(r for r in rows if pick(r)))
+    out = io.StringIO()
+    w = csv.DictWriter(out, fieldnames=list(rows[0]), lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    return out.getvalue()
+
+
+def test_the_window_evidence_reads_the_one_allowed_change_cell_for_cell():
+    from collections import Counter
+    same = renewed = 0
+    entries: set[int] = set()
+    for pack, want in AFTER_COUNTS.items():
+        s, r, moved, e = renewal(_pack(PRE, pack), _pack(POST, pack))
+        assert moved == [], (pack, moved[:3])
+        assert r == want.get("ACCEPTED", 0), pack
+        assert dict(Counter(row["status"] for row in csv_rows(_pack(POST, pack)).values())) == want, pack
+        before = Counter(row["status"] for row in csv_rows(_pack(PRE, pack)).values())
+        assert before.get("ACCEPTED", 0) == 0 and before.get("EXPIRED", 0) == want.get("ACCEPTED", 0), pack
+        same, renewed, entries = same + s, renewed + r, entries | e
+    assert (same, renewed, entries) == (2802, 134, {0, 1, 2, 3, 4, 6})
+    assert "BEFORE_EQUALS_AFTER: yes (2802 the same, 134 renewed, of 2936 cells)" in (POST / "gate.txt").read_text(encoding="utf-8")
+    for out, run_no in ((PRE, 55), (POST, 56)):
+        cmp = (out / "compare.txt").read_text(encoding="utf-8")
+        assert f"page run #{run_no}: All" in cmp and "PAGE_EQUALS_CLI: yes (2702 of 2702 cells identical)" in cmp
+
+
+@pytest.mark.parametrize("pick, change", [
+    (lambda r: r["status"] == "ACCEPTED", lambda r: r.update(mes_total=f"{float(r['mes_total']) + 0.01:.2f}")),  # a cent
+    (lambda r: r["status"] == "ACCEPTED",                                                                         # still EXPIRED
+     lambda r: r.update(status="EXPIRED", reason="accepted entry 6 review_by 2026-11-30 has passed")),
+    (lambda r: r["status"] == "PASS", lambda r: r.update(status="ACCEPTED")),                                     # a new acceptance
+    (lambda r: r["status"] == "FLAG", lambda r: r.update(status="PASS", reason="")),                              # a FLAG cleared
+], ids=["a-cent", "still-expired", "new-acceptance", "flag-cleared"])
+def test_negative_controls_any_other_change_in_the_evidence_is_moved(pick, change):
+    before, after = _pack(PRE, "freezers"), _pack(POST, "freezers")
+    s, r, moved, _ = renewal(before, after)
+    assert moved == [] and (s, r) == (626, 64)
+    s2, r2, moved2, _ = renewal(before, _edit(after, pick, change))
+    assert len(moved2) == 1 and s2 + r2 + 1 == s + r
+
+
+def test_negative_control_a_cell_missing_after_is_moved():
+    after = _pack(POST, "freezers").replace("\r\n", "\n")
+    lines = after.split("\n")
+    short = "\n".join(lines[:1] + lines[2:])
+    assert renewal(_pack(PRE, "freezers"), short)[2] == [next(iter(csv_rows(after)))]
+
+
+def test_the_all_after_is_byte_identical_to_rt12s_18_nov_reports():
+    import hashlib
+
+    def raw(d: Path, pack: str) -> bytes:   # as prod wrote it: the csv module ends rows with CRLF (git may store LF)
+        return (d / "reports" / f"prod_{pack}.csv").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    for pack, sha in RT12_SHA.items():
+        assert raw(POST, pack) == raw(RT12_POST, pack), pack
+        assert hashlib.sha256(raw(POST, pack)).hexdigest().startswith(sha), pack
+    # NC: the All before is not — it read EXPIRED where 18 Nov read ACCEPTED (chillers holds no accepted cell)
+    assert [p for p in RT12_SHA if raw(PRE, p) != raw(RT12_POST, p)] == ["smoke", "freezers", "icecream", "explosive"]
+
+
+def _git_show(spec: str) -> str:
+    p = subprocess.run(["git", "-C", str(ROOT), "show", spec], capture_output=True, text=True, encoding="utf-8")
+    return p.stdout if p.returncode == 0 else ""
+
+
+def test_the_outcome_records_the_window_the_change_and_the_findings():
+    md = RUNBOOK.read_text(encoding="utf-8").replace("\r\n", "\n")
+    out = md[md.index("\n## OUTCOME\n"):]
+    flat = " ".join(out.split())
+    for want in ("prod = v1.64.0 `a0fac11`", "2 802 are the same and 134 are renewed", "`review_by 2026-11-30 → 2027-02-28`",
+                 "`QUOTES_UNCHANGED_SINCE_DEPLOY = 106 9c506e27…`", "byte-identical to RT12's of 18 Nov",
+                 "entries 0, 1, 2, 3, 4 and 6", "Accepted entry 5", "stale local tag `v1.47.1`",
+                 "docs/audit/rt14_2026-12/prod/window_20261211/", "| **All (2 702)** | **16** | **107** | 2 027 | 476 | 76 |"):
+        assert want in flat, want
+    assert not BLOCK.search(out)                                       # the OUTCOME adds no paste block
+    rel = EVIDENCE / "icb-release-v1.64.0"
+    oc = (rel / "out-deploy-20261211-061711" / "OUTCOME.txt").read_text(encoding="utf-8")
+    assert "deployed      443a7b7 -> a0fac11" in oc and "letterhead    gate at start-up: False" in oc
+    assert "dependency    none" in oc and "now 106 9c506e27170ccef4e47cf79cd8334308" in oc
+    verify = (rel / "out-verify-20261211-063912" / "run.log").read_text(encoding="utf-8")
+    assert "PASS QUOTES_UNCHANGED_SINCE_DEPLOY = 106 9c506e27170ccef4e47cf79cd8334308" in verify
+    assert "######## VERIFY: 0 check(s) failed" in verify and "   FAIL " not in verify
+    # RT12's queued finding 2, on prod: every run.log ends with its ######## line
+    logs = sorted(EVIDENCE.rglob("run.log"))
+    assert len(logs) == 5
+    for log in logs:
+        last = log.read_text(encoding="utf-8").replace("\r\n", "\n").rstrip("\n").split("\n")[-1]
+        assert last.startswith("######## "), (log, last)
+    # NC: the runbook as committed before the window carries none of it
+    before = _git_show("a0fac11:docs/runbooks/prod-deploy-v1.64.0.md")
+    if not before:
+        pytest.skip("a0fac11 is not in this checkout's history")
+    assert "The OUTCOME is appended after the window." in before and "\n## OUTCOME\n" not in before
+    assert not any(w in before for w in ("QUOTES_UNCHANGED_SINCE_DEPLOY = 106", "Accepted entry 5", "rt14-window-back-"))

@@ -1,0 +1,20 @@
+deployed      443a7b7 -> a0fac11 (a0fac11984262d5626cc37db3ce498070c231f31)
+tag           v1.64.0 = 8a08976ad05fab485884f7b94d3c20c43e20f6c2 (local = origin, peels to the target); git describe = v1.64.0
+alembic       0053 -> 0053 (no migration)
+4G factor     1.3170731707317074 (unchanged; Michael's 19 Oct value, 5400/4100)
+audit list    7 336dd05e24138dfa56e94b85e3d719ae6a1cdb466480c0cf52b614ec388ddd5c pair=snapshot review_by=2027-02-28 (entries, pair sha256, pair = the deployed snapshot, review_by: #238 renewed 7 from 2026-11-30)
+golden month  2026-09
+environment   ICB_ENVIRONMENT=prod in /etc/icb/backend.env; autologin empty: yes
+backup        /var/backups/postgres/icb_platform_pre-v1.64.0_20261211-061711.dump  4361245 bytes  sha256 2e2e8d3bf9e130638eb60ec397d1d311a1d70064a0dcfc015d6b888b730d9b5b (pg_dump -Fc; checked: alembic_version, admin_settings, trailer_types, bill_of_materials, materials, calculations)
+restart       Thu 2026-12-10 06:20:23 SAST -> Fri 2026-12-11 06:17:44 SAST (pid 160580 -> 177102), after the code moved: yes
+workers       4 started, 0 bootstrap failed, 0 tracebacks since this restart
+health        200
+dependency    none (no manifest changed; the deploy tool did not warn; pip was not run; weasyprint in the venv: absent)
+letterhead    gate at start-up: False (RT11 parked; the results page says "Official quotes are issued from SAP.")
+statics       calculator.js ?v=192 9d2eb371677c -> ?v=193 73751fbeb35f  calculator2.js ?v=129 bb218b79d7e1 -> ?v=129 bb218b79d7e1  (disk = 127.0.0.1 = LAN = Cloudflare)
+version       local {"version":"v1.64.0","environment":"prod"} · lan {"version":"v1.64.0","environment":"prod"} · cloudflare {"version":"v1.64.0","environment":"prod"}
+test banner   local 0/0 · lan 0/0 · cloudflare 0/0 (bars/[TEST] titles; prod 0/0)
+no session    local: all 47 as expected · lan: all 47 as expected · cloudflare: all 47 as expected
+spa           assets/index-I5Myzg-I.js b53fac8457e3 -> assets/index-IMy2Lt6K.js 63d8fad0acad (rebuilt; local = lan = cloudflare = disk; RT13's mark 1x)
+quotes        106 9c506e27170ccef4e47cf79cd8334308 at the deploy (count md5; 106 rows recorded by id); now 106 9c506e27170ccef4e47cf79cd8334308
+finished      2026-12-11T06:18:30+02:00

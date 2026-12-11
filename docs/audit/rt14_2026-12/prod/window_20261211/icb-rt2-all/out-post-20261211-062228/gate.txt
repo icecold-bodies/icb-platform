@@ -1,0 +1,17 @@
+All before: /tmp/icb-rt2-all/out-pre-20261211-061506/reports
+All after:  /tmp/icb-rt2-all/out-post-20261211-062228/reports
+the one allowed change: EXPIRED -> ACCEPTED, the cell's entry the same but review_by 2026-11-30 -> 2027-02-28 (#238)
+
+   smoke      before PASS 159  SKIP 45  EXPIRED 27  FLAG 3  (cells 234)
+              after  PASS 159  ACCEPTED 27  SKIP 45  FLAG 3  (cells 234)
+   chillers   before PASS 590  SKIP 126  (cells 716)
+              after  PASS 590  SKIP 126  (cells 716)
+   freezers   before PASS 493  SKIP 117  EXPIRED 64  FLAG 16  (cells 690)
+              after  PASS 493  ACCEPTED 64  SKIP 117  FLAG 16  (cells 690)
+   icecream   before PASS 416  SKIP 116  UNVERIFIABLE 40  EXPIRED 40  (cells 612)
+              after  PASS 416  ACCEPTED 40  SKIP 116  UNVERIFIABLE 40  (cells 612)
+   explosive  before PASS 528  SKIP 117  UNVERIFIABLE 36  EXPIRED 3  (cells 684)
+              after  PASS 528  ACCEPTED 3  SKIP 117  UNVERIFIABLE 36  (cells 684)
+
+cells: before 2936, after 2936; the same 2802, renewed 134 (review_by 2026-11-30 -> 2027-02-28 only), moved 0, before only 0, after only 0, EXPIRED after 0
+BEFORE_EQUALS_AFTER: yes (2802 the same, 134 renewed, of 2936 cells)

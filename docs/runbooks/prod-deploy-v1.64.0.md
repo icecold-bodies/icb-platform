@@ -344,3 +344,97 @@ IF YOU SEE "STOP": some names may already be gone; paste it back to me
 |---|---|---|
 | the release kit and the All kit, 28 scenarios | WSL: `ops/prod-release-v1.64.0/sim/run_all.sh` (the real `mkstage_window.sh` + `mkstage.sh`, the real `deploy/prod/icb-deploy.sh`, `rt2_all.sh` and `rt2_all_gate.py`; stub doors that answer for the RUNNING code, a Cloudflare edge that keeps the first bytes per URL, a sticky `/tmp` under `fs.protected_regular=2` with the kits owned by the ssh user, prod's chained tracebacks, audit cells shaped as prod's 18 Nov table that read EXPIRED under the old list and ACCEPTED under the new, a slow `tee`) | `sim/RESULTS.md` |
 | every paste block above | Windows PowerShell 5.1: `ops/prod-release-v1.64.0/sim/ps51/run_blocks.ps1` — reads THIS runbook's blocks and pastes each into a new PowerShell 5.1 window against a fake prod in WSL (native ssh/scp stand-ins, so the quoting is PowerShell 5.1's own); block A against a scratch clone with a stand-in npm; block C against a stand-in for :8000 that serves Michael's clone's files | `sim/RESULTS.md` |
+
+## OUTCOME
+
+**11 Dec 2026, 06:11–06:42 SAST: prod = v1.64.0 `a0fac11` (tag `v1.64.0` `8a08976`), alembic 0053.** Every release
+check passed on 127.0.0.1, then LAN, then Cloudflare, and no step stopped. **The costing audit changed in exactly the
+one way RT14_RULING_1 allows:** of 2 936 cells, 2 802 are the same and 134 are renewed. A renewed cell was EXPIRED
+before and is ACCEPTED after, on the same accepted entry, with `review_by 2026-11-30 → 2027-02-28` and every other
+field unchanged. 0 cells moved and 0 read EXPIRED after. PAGE = CLI on 2 702 / 2 702 both times. **No quote was saved
+during the window** (106 saved costings, unchanged). Evidence: `docs/audit/rt14_2026-12/prod/window_20261211/`. It
+holds the kits' out folders without the HTML and JSON reports, plus every `run.log`, added with `-f` because the repo
+ignores `*.log`. The window tar is `Downloads\rt14-window-back-20261211-064050.tar`, sha256 `812f3d3dbe9d…`,
+12 656 640 B.
+
+**Before the window:**
+- **The merge (RT14_RULING_1: GO, Q1 ratified):** #239 was the only PR merged after the ruling. It is squash
+  **`a0fac11`** (11 Dec 03:34:51 UTC), parent `e53aef8` (#237). Its tree `328f8d18…` is the tested head `829d05e`'s
+  tree, on the same parent. So CI's 7 / 7 on `829d05e` covers exactly these bytes: build & test on ubuntu-24.04 and
+  windows-latest, and the costing audit × 5. RT13 Phase 2 is not in the range: `443a7b7..a0fac11` holds #236, #238,
+  #237 and #239 (108 files: no migration, no dependency manifest, one `frontend/` file).
+- **Tag:** `v1.64.0` = tag object `8a08976`, local = origin, peeling to `a0fac11`.
+- **:8000:** Michael's clone was fast-forwarded `e53aef8 → a0fac11`. None of its 186 local entries is a file the merge
+  brings, and they are byte-identical before and after (`389f7a4a`). Michael ran blocks A–C before 05:45. My read-back
+  of block C at 05:44:58: `DONE`, v1.64.0; both calculator scripts and the SPA bundle `index-IMy2Lt6K.js`
+  (`63d8fad0acad…`, with RT13's text) = his clone. Prod's bundle rebuilt at step 4 has the same name and the same
+  bytes.
+- **Kits:** staged from `a0fac11` by `mkstage_window.sh` (release `c90965cc`, all `8e479d5c`, doors `b904fabf`, vm
+  `985e6550`).
+- **The sims on the squash commit:** WSL 28 / 28 (kit `v1.64.0` = `a0fac11`) and PowerShell 5.1 36 / 36. The 5.1 run
+  first stopped in its own setup, before any block, because it was given the tag name as its kit (queued finding 1).
+  Re-run with the commit, it passed. Michael's clone was byte-identical after both.
+- **The window's time:** Michael named it at 05:45 on 11 Dec ("now"), before quoting hours, with no users on the
+  system.
+- **C: (RT14_RETURN_1, Surprise 2):** with Michael's yes, the WSL disk file was trimmed and compacted on 10 Dec
+  (8.39 → 7.23 → 4.34 GB; C: 2.2 → 6.63 → 9.51 GB free). Step 1 read 30.4 GB free.
+
+| # | step (time) | result |
+|---|---|---|
+| 1 | copy (06:11:32) | 3 kits (sha256 = the staged tars) verified and stamped; window mark 06:11:34. Prod head `443a7b7`, boot `2026-11-17 06:46:19` (no reboot since RT12) |
+| 2 | preflight (06:12:35) | **PASSED**: 0053, `443a7b7`, no tracked modifications, autologin empty, `ICB_ENVIRONMENT=prod`, the factor exactly `1.3170731707317074`; `calculator.js?v=192` `9d2eb371…` and `calculator2.js?v=129` `bb218b79…` = disk on the three doors; the SPA `index-I5Myzg-I.js` `b53fac84…` = disk × 3, without RT13's text; v1.63.0 × 3; 47 / 47 × 3, no new route; 0 tracebacks; weasyprint absent; npm and node_modules present; the tag on origin (`8a08976`); **106 saved costings** (`9c506e27…`) |
+| 3 | All before (06:14:52) | page **#55** (started 06:14:21, after the copy) = CLI **2 702 / 2 702**. Every pack = RT12's 18 Nov counts, with ACCEPTED read **EXPIRED** (table below) |
+| 4 | deploy (06:17:05; on prod 06:17:11–06:18:30) | **DEPLOYED `443a7b7 → a0fac11`**. Backup `icb_platform_pre-v1.64.0_20261211-061711.dump`, 4 361 245 B, sha256 `2e2e8d3b…`, checked and read back. No migration. **No dependency warning** in the dry run or the deploy; no pip run; weasyprint absent. `npm run build`: `index-I5Myzg-I.js → index-IMy2Lt6K.js` (`63d8fad0…`, RT13's text × 1). Restart 06:17:44 (pid 160580 → 177102): 4 workers, 0 bootstrap failed, **0 tracebacks since** (0 in the 14 days before). **The gate logged False.** The audit list: 7 entries, `review_by=2027-02-28`, pair = the deployed snapshot. Disk: `?v=193` `73751fbe…`, `?v=129` `bb218b79…` (unchanged). Then **127.0.0.1 → LAN → Cloudflare**: `{"version":"v1.64.0","environment":"prod"}`, no TEST banner, both scripts = the release's bytes, the SPA = the one built, **47 / 47**. The factor, the golden month 2026-09 and the 106 saved costings were unchanged. The fetch printed `! [rejected] v1.47.1` (prod's own tag, left alone; queued finding 2) |
+| 5 | All after (06:21:20) | page **#56** (started 06:20:17, after the restart at 06:17:44, which the line names) = CLI **2 702 / 2 702**. The gate (`rt2_all_gate.py`): **2 936 / 2 936 cells, the same 2 802, renewed 134, moved 0, EXPIRED after 0** |
+| 6 | doors (06:25:31) | **SUMMARY: 14 OK; no exceptions** |
+| 7 | view-only acceptance (browser, ≈06:26–06:38) | As Nadie (role `full`) on `https://mes.icecoldgrp.online`, with v1.64.0 in the sidebar. The results page of N10030/12/2026 REV 0 (record 144, MEAT HANGER SMALL-MEDIUM) says **"Official quotes are issued from SAP."** where Generate Quote was (its ✓ Accepted / ✗ Declined pair = the pending buttons). In the calculator, right-clicking SB 51111 DOOR SET shows **"Edit quantity for this quote"** directly under "Edit price for this quote"; the menu was opened only and closed with Esc. Record 144's costing view shows no red `*` and no "qty set for this quote" note; its selling price R195 673,18 = the results page; Pending. Nothing was clicked or saved |
+| 8 | verify (06:39:06) | **0 checks failed**, and the closing `######## VERIFY: 0 check(s) failed` line reached the screen this time. v1.64.0 / prod, both scripts, the SPA, 47 / 47 on the three doors; **0 tracebacks since the restart** (step 7's pages included); weasyprint absent; the gate False; **`QUOTES_UNCHANGED_SINCE_DEPLOY = 106 9c506e27…`** |
+| 9 | fetch (06:40:50) | the tar above (6 out folders); the prod copy removed. Read back on the laptop: size, sha256, 6 folders, each `run.log` ending with its `########` line |
+| 10 | close (06:42:08) | prod `/tmp`, removed by exact name and read back absent on a second connection: `icb-release-v1.64.0{,.tar}`, `icb-rt2-all{,.tar}`, `icb-rt2-doors{,.tar}`, `icb-rt14-window.started`; the helper `icb-rt14-vm.sh` removed itself. Left as ruled: `/tmp/icb-rollback-20261211-061717.txt` (the deploy tool's own anchor) |
+
+**Prod's audit on 11 Dec 2026, before → after the deploy.** Only the EXPIRED → ACCEPTED column changed:
+
+| pack | FLAG | EXPIRED → ACCEPTED | PASS | SKIP | UNVERIFIABLE |
+|---|---|---|---|---|---|
+| chillers | 0 | 0 | 590 | 126 | — |
+| freezers | **16** | **64** | 493 | 117 | — |
+| icecream | 0 | **40** | 416 | 116 | 40 |
+| explosive | 0 | **3** | 528 | 117 | 36 |
+| **All (2 702)** | **16** | **107** | 2 027 | 476 | 76 |
+| smoke (234) | **3** | **27** | 159 | 45 | — |
+
+**The one allowed change, re-proved from the committed reports:**
+- In each pack's CSV, every column except `status` and `reason` is identical before and after, for all 2 936 cells.
+- 2 802 rows are byte-identical.
+- The other 134 go from `EXPIRED` / "accepted entry N review_by 2026-11-30 has passed" to `ACCEPTED` / empty, under
+  entries 0, 1, 2, 3, 4 and 6.
+
+**The All after's five CSV reports are byte-identical to RT12's of 18 Nov** (sha256 smoke `e201dfa3…`, chillers
+`62503edc…`, freezers `98ee10da…`, icecream `3a26c481…`, explosive `91e16ca2…`). Prod's audit is back exactly where it
+stood on 18 Nov. The 134 cells read EXPIRED from 1 Dec until this deploy's restart (11 Dec 06:17:44).
+
+**RT12's queued fixes, on prod:**
+- **The page run after the restart:** step 5 named "this deploy's restart: 06:17:44" and took page run #56 (06:20:17).
+  A run from before it STOPs (sims `allearly`, `allorder`).
+- **The last line:** every step's `########` line reached the screen, and every `run.log` ends with it.
+- **The acceptance as behaviour:** step 7 named what a `full` user sees, not record numbers; Michael picked the
+  records.
+
+**Queued for the BA (found in this window, not fixed here):**
+1. **Once the tag exists, the 5.1 sim takes a branch or a commit as its kit, not the tag name.** `fakeprod.sh`
+   fetches `$KIT` and pushes `FETCH_HEAD` as the branch `sim-kit`. Given `v1.64.0`, `FETCH_HEAD` is the annotated tag
+   object, which a branch cannot hold ("SIM STOP: the fake prod did not come up", before any block). The WSL runner
+   resolves `$KIT^{commit}` first. Fix for the next kit: fetch the resolved commit.
+2. **Prod's clone holds a stale local tag `v1.47.1`.** Every deploy's fetch since RT2 prints `! [rejected] v1.47.1 ->
+   v1.47.1 (would clobber existing tag)` (RT2, RT3, RT5, RT7, RT12, RT14). Origin's `v1.47.1` is tag `6ddf776` →
+   `b75e5c4`. It is harmless, because the kit checks `v1.64.0` by object. Tidying it (delete prod's local tag, fetch
+   again) is an ops decision, not taken here.
+3. **The service restarted on 10 Dec 06:20:23 without a deploy.** The previous deploy was 18 Nov, and prod's boot is
+   still 17 Nov 06:46:19, so this was a service restart, not a reboot. For the queued 06:02-restart item.
+4. **Accepted entry 5 (FREEZER MEDIUM ROOF, `roof_floor_eps`, E-02) is spent.** All of its listed cells read PASS
+   before and after, with Excel and MES within cents of each other. The 134 renewed cells rest on entries 0–4 and 6.
+   For the data-check lane with Burt: retire entry 5, or say why it stays.
+5. **Two body drafts were saved on prod after 18 Nov:** CHILLER 2.3 METER (30 Nov 09:44) and MEAT HANGER LARGE
+   (23 Nov 07:50). This is UAT, and both still open with their rear door (step 6: OK). For the same lane.
+6. **Build notices** in `npm run build` (information): the Browserslist data is 7 months old; npm 12 is available; the
+   main chunk is over 500 kB.

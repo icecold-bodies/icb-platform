@@ -1,6 +1,6 @@
 """RT2 window — the page's "All" against the CLI at the same moment (dispatch Part 4, steps 1, 3 and 5). READ ONLY.
 
-    python rt2_all_compare.py <DATABASE_URL> <cli-report-dir> <max-age-minutes> [<not-before epoch>]
+    python rt2_all_compare.py <DATABASE_URL> <cli-report-dir> <max-age-minutes> [<not-before epoch> [<what>]]
 
 Reads the newest FINISHED Admin -> Costing audit run with pack 'all' (costing_audit_runs: id, times, status, counts,
 golden fingerprint, accepted list and the gzipped report — never started_by / started_by_user_id) and the CLI's
@@ -10,6 +10,8 @@ mes_total to the cent). Prints the per-pack counts (the window's expected-count 
 Exit 0 = equal, 1 = they differ, 2 = no usable page run. Writes nothing; the page's report is never written out.
 A usable page run finished within <max-age-minutes> AND started after <not-before> — the last data change on prod (a
 Manifest P / D apply or revert journal, RT2_RULING_2 C11): a run from before it priced the data as it was then.
+RT14: an optional fifth argument names that moment when the window sets a later one (the window's copy for the All
+before; this deploy's restart for the All after — a run from before it priced the OLD code).
 """
 from __future__ import annotations
 
@@ -26,11 +28,13 @@ ALL_PACKS = ("chillers", "freezers", "icecream", "explosive")
 STATUSES = ("PASS", "ACCEPTED", "SKIP", "UNVERIFIABLE", "EXPIRED", "FLAG", "PRESENCE", "UNMAPPED", "NO_GOLDEN")
 
 
-def page_run_problem(age_min: float, max_age_min: float, started_epoch: float, not_before: float) -> str | None:
-    """Why the newest finished page run cannot be compared with the CLI now, or None."""
+def page_run_problem(age_min: float, max_age_min: float, started_epoch: float, not_before: float,
+                     what: str = "the last data change") -> str | None:
+    """Why the newest finished page run cannot be compared with the CLI now, or None. `what` names the moment
+    <not_before> is (RT14: the window's copy for the All before, this deploy's restart for the All after)."""
     if not_before and started_epoch < not_before:
         when = datetime.fromtimestamp(not_before, timezone.utc).astimezone().isoformat(timespec="seconds")
-        return f"the newest page run started before the last data change ({when}): click All first, then run again"
+        return f"the newest page run started before {what} ({when}): click All first, then run again"
     if age_min > max_age_min:
         return f"the newest page run finished {age_min:.0f} min ago (> {max_age_min:g}): click All again, then re-run"
     return None
@@ -49,7 +53,7 @@ def counts_line(cnt: Counter) -> str:
     return "  ".join(f"{s} {cnt[s]}" for s in STATUSES if cnt.get(s)) + f"  (cells {sum(cnt.values())})"
 
 
-def main(url: str, cli_dir: str, max_age_min: str, not_before: str = "0") -> int:
+def main(url: str, cli_dir: str, max_age_min: str, not_before: str = "0", what: str = "the last data change") -> int:
     url = url.replace("postgresql+psycopg://", "postgresql://")
     with psycopg.connect(url, options="-c default_transaction_read_only=on") as cx:
         row = cx.execute("""select id, started_at::text, finished_at::text, status, environment, db_name, accepted_list,
@@ -66,7 +70,7 @@ def main(url: str, cli_dir: str, max_age_min: str, not_before: str = "0") -> int
     print(f"page run #{rid}: All, {status}, started {started}, finished {finished} ({age:.0f} min ago)")
     print(f"   environment {env} · database {db} · accepted list {acc} · golden {(gfp or '-')[:16]}")
     print(f"   stored counts: PASS {cp}  FLAG {cf}  ACCEPTED {ca}  EXPIRED {ce}  UNVERIFIABLE {cu}")
-    problem = page_run_problem(float(age), float(max_age_min), float(started_epoch), float(not_before or 0))
+    problem = page_run_problem(float(age), float(max_age_min), float(started_epoch), float(not_before or 0), what)
     if problem:
         print(f"PAGE_EQUALS_CLI: no — {problem}")
         return 2
@@ -107,4 +111,4 @@ def main(url: str, cli_dir: str, max_age_min: str, not_before: str = "0") -> int
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:5]))
+    sys.exit(main(*sys.argv[1:6]))

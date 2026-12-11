@@ -10,6 +10,18 @@
 # a write would fail loudly). Writes only under /tmp/icb-rt2-all/; no service touched; not a deploy. Selects no
 # customer, contact, user or person column (the page run's started_by is never read).
 #
+# RT14 (RT12's queued findings 1 and 2; RT14_DISPATCH default 2), each switched on by the staging's expected.env so an
+# older staging behaves as before:
+#   PRE_MARK / AFTER_MARK  a file holding an epoch the page run must have STARTED after, beyond the data kits' journals:
+#                          the All before's = the window's copy (a fresh page run, not an old one); the All after's =
+#                          this deploy's restart (RT12's first after-run passed on the PRE-deploy page run #53). A
+#                          missing mark is a STOP [ORDER] (the All after before the deploy has run).
+#   REVIEW_BY_FROM / _TO   the All after is compared with the All before, cell for cell (rt2_all_gate.py): the newest
+#                          All before in this kit that read PAGE = CLI. Any cell that moved is a STOP [BEFORE_AFTER];
+#                          the one change allowed is #238's renewal (EXPIRED -> ACCEPTED, the entry's review_by only).
+#   and every exit closes the output and WAITS for tee, so the last line reaches the window (finding 2: ssh -t closed
+#   the pty while tee still held it).
+#
 # Deliberately no bare `set -e`: each check is a loud STOP.
 set -u
 LABEL=${1:-}
@@ -33,6 +45,7 @@ if [ -f "$BASE/lib/icb_where.sh" ]; then
   . "$BASE/lib/icb_where.sh"; . "$BASE/expected.env" 2>/dev/null
   # RT7 reboot guard: an RT7 staging (REBOOT_GUARD=1) refuses a kit copied before prod's last boot or never stamped
   if [ "${REBOOT_GUARD:-}" = 1 ]; then KIT_DIR=$BASE; ICB_LANE=RT7; fi
+  if [ -n "${LANE:-}" ]; then ICB_LANE=$LANE; fi      # RT14: the staging names its lane (the first line reads it)
   export PGOPTIONS='-c default_transaction_read_only=on'
   icb_where "All $LABEL (read only)" "$REPO" "$_U"
   if [ -n "${EXPECT_MACHINE:-}" ]; then icb_where_check || { echo; echo "######## STOP [WHERE]: $WHERE_WHY"; exit 1; }; fi
@@ -42,7 +55,10 @@ fi
 mkdir -p "$OUT/reports" || { echo "STOP: cannot create $OUT"; exit 1; }
 chmod 700 "$OUT"
 exec > >(tee -a "$OUT/run.log") 2>&1
-stop() { echo; echo "######## STOP [$1]: $2"; echo "######## tell the CA: $OUT"; chmod -R a+rX "$OUT"; exit 1; }
+TEE_PID=$!
+# RT14: close this script's end of the pipe and wait for tee to write the last line before exiting
+finish() { local rc=${1:-0}; exec >&- 2>&-; wait "$TEE_PID" 2>/dev/null; exit "$rc"; }
+stop() { echo; echo "######## STOP [$1]: $2"; echo "######## tell the CA: $OUT"; chmod -R a+rX "$OUT"; finish 1; }
 say()  { echo "== $*"; }
 
 [ "$(id -u)" = 0 ] || stop KIT "run with sudo (the env file is root-readable only)"
@@ -88,13 +104,50 @@ done
 say "2. the page's newest All against the CLI"
 NOT_BEFORE=$(for k in $KEEP_DIRS; do stat -c %Y "$k"/journal_*.json "$k"/*revert*.json 2>/dev/null; done | sort -n | tail -n1 || true)
 NOT_BEFORE=${NOT_BEFORE:-0}
+WHAT="the last data change"
 echo "   last data change on prod (a data-kit apply or revert journal in $KEEP_DIRS): $( [ "$NOT_BEFORE" = 0 ] && echo none || date -d "@$NOT_BEFORE" -Is)"
-"$PY" "$BASE/rt2_all_compare.py" "$URL" "$OUT/reports" "$MAX_AGE_MIN" "$NOT_BEFORE" > "$OUT/compare.txt" 2>&1; rc=$?
+MARK_FILE=''; MARK_WHAT=''
+case "$LABEL" in
+  pre)  MARK_FILE=${PRE_MARK:-};   MARK_WHAT="the window's copy" ;;
+  post) MARK_FILE=${AFTER_MARK:-}; MARK_WHAT="this deploy's restart" ;;
+esac
+if [ -n "$MARK_FILE" ]; then
+  if [ ! -r "$MARK_FILE" ]; then
+    [ "$LABEL" = post ] && stop ORDER "no restart mark ($MARK_FILE): the deploy has not run on this boot — the All after comes after the deploy"
+    stop ORDER "no window mark ($MARK_FILE): copy the kits with the copy line first"
+  fi
+  MARK=$(tr -cd '0-9' < "$MARK_FILE")
+  [ -n "$MARK" ] || stop ORDER "$MARK_FILE holds no time"
+  echo "   $MARK_WHAT: $(date -d "@$MARK" -Is) — the page run must have started after it"
+  if [ "$MARK" -ge "$NOT_BEFORE" ]; then NOT_BEFORE=$MARK; WHAT=$MARK_WHAT; fi
+fi
+"$PY" "$BASE/rt2_all_compare.py" "$URL" "$OUT/reports" "$MAX_AGE_MIN" "$NOT_BEFORE" "$WHAT" > "$OUT/compare.txt" 2>&1; rc=$?
 cat "$OUT/compare.txt"
+[ "$rc" = 0 ] && echo "$(date +%s)" > "$OUT/page_equals_cli"
 ( cd "$OUT" && sha256sum reports/*.json compare.txt > SHA256SUMS.out )
 chmod -R a+rX "$OUT"
 case $rc in
-  0) echo; echo "######## DONE ($LABEL): PAGE = CLI — tell the CA: $OUT" ;;
-  1) echo; echo "######## DONE ($LABEL): the page and the CLI DIFFER — change nothing; tell the CA: $OUT"; exit 1 ;;
+  0) ;;
+  1) echo; echo "######## DONE ($LABEL): the page and the CLI DIFFER — change nothing; tell the CA: $OUT"; finish 1 ;;
   *) stop PAGE "no usable page run (see above) — click All, wait for it to finish, run again" ;;
 esac
+if [ "$LABEL" != post ] || [ -z "${REVIEW_BY_FROM:-}" ]; then
+  echo; echo "######## DONE ($LABEL): PAGE = CLI — tell the CA: $OUT"; finish 0
+fi
+
+say "3. the All after against the All before, cell for cell (the CLI's five packs; RT14_DISPATCH default 2)"
+[ -n "${REVIEW_BY_TO:-}" ] || stop KIT "expected.env has REVIEW_BY_FROM but no REVIEW_BY_TO"
+[ -f "$BASE/rt2_all_gate.py" ] || stop KIT "rt2_all_gate.py is not in the kit"
+PRE=$(ls -d "$BASE"/out-pre-*/ 2>/dev/null | while read -r d; do [ -f "$d/page_equals_cli" ] && echo "${d%/}"; done | LC_ALL=C sort | tail -n1)
+[ -n "$PRE" ] || stop BEFORE_AFTER "no All before in this kit read PAGE = CLI — the All before comes before the deploy"
+echo "   the All before: $PRE"
+"$PY" "$BASE/rt2_all_gate.py" "$PRE/reports" "$OUT/reports" "$REVIEW_BY_FROM" "$REVIEW_BY_TO" > "$OUT/gate.txt" 2>&1; rc=$?
+cat "$OUT/gate.txt"
+( cd "$OUT" && sha256sum reports/*.json compare.txt gate.txt > SHA256SUMS.out )
+chmod -R a+rX "$OUT"
+case $rc in
+  0) echo; echo "######## DONE ($LABEL): PAGE = CLI, and the All after = the All before — tell the CA: $OUT" ;;
+  1) stop BEFORE_AFTER "a cell moved between the All before and the All after (named above) — change nothing" ;;
+  *) stop BEFORE_AFTER "the gate could not read the reports (see above)" ;;
+esac
+finish 0

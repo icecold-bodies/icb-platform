@@ -1,0 +1,46 @@
+== prod: db=icb_platform alembic=0053 code=a0fac11 label=post staged=a0fac11  2026-12-11T06:22:29+02:00
+== 1. the five packs, --env prod (the deployed code, read-only sessions)
+   smoke exit=1  - Cells: FLAG 3, ACCEPTED 27, PASS 159, SKIP 45
+   chillers exit=0  - Cells: PASS 590, SKIP 126
+   freezers exit=1  - Cells: FLAG 16, ACCEPTED 64, PASS 493, SKIP 117
+   icecream exit=0  - Cells: UNVERIFIABLE 40, ACCEPTED 40, PASS 416, SKIP 116
+   explosive exit=0  - Cells: UNVERIFIABLE 36, ACCEPTED 3, PASS 528, SKIP 117
+== NOTE: unaccepted cells in: smoke freezers (reported, not a stop: the window table says which are expected)
+== 2. the page's newest All against the CLI
+   last data change on prod (a data-kit apply or revert journal in /var/backups/icb-rt2-2026-10 /var/backups/icb-rt4-2026-10 /var/backups/icb-rt5-2026-10 /var/backups/icb-rt6-2026-10): 2026-10-15T13:07:27+02:00
+   this deploy's restart: 2026-12-11T06:17:44+02:00 — the page run must have started after it
+page run #56: All, flagged, started 2026-12-11 06:20:17.416542+02, finished 2026-12-11 06:20:22.657876+02 (2 min ago)
+   environment prod · database icb_platform · accepted list accepted_differences.prod.yaml · golden ed4d57bcd6d5093a
+   stored counts: PASS 2027  FLAG 16  ACCEPTED 107  EXPIRED 0  UNVERIFIABLE 76
+
+CLI, per pack (the deployed code's golden, packs and prod list):
+   chillers   PASS 590  SKIP 126  (cells 716)
+   freezers   PASS 493  ACCEPTED 64  SKIP 117  FLAG 16  (cells 690)
+   icecream   PASS 416  ACCEPTED 40  SKIP 116  UNVERIFIABLE 40  (cells 612)
+   explosive  PASS 528  ACCEPTED 3  SKIP 117  UNVERIFIABLE 36  (cells 684)
+   ALL        PASS 2027  ACCEPTED 107  SKIP 476  UNVERIFIABLE 76  FLAG 16  (cells 2702)
+page       PASS 2027  ACCEPTED 107  SKIP 476  UNVERIFIABLE 76  FLAG 16  (cells 2702)
+
+cells: page 2702, CLI 2702, identical 2702, differ 0, page only 0, CLI only 0
+PAGE_EQUALS_CLI: yes (2702 of 2702 cells identical)
+== 3. the All after against the All before, cell for cell (the CLI's five packs; RT14_DISPATCH default 2)
+   the All before: /tmp/icb-rt2-all/out-pre-20261211-061506
+All before: /tmp/icb-rt2-all/out-pre-20261211-061506/reports
+All after:  /tmp/icb-rt2-all/out-post-20261211-062228/reports
+the one allowed change: EXPIRED -> ACCEPTED, the cell's entry the same but review_by 2026-11-30 -> 2027-02-28 (#238)
+
+   smoke      before PASS 159  SKIP 45  EXPIRED 27  FLAG 3  (cells 234)
+              after  PASS 159  ACCEPTED 27  SKIP 45  FLAG 3  (cells 234)
+   chillers   before PASS 590  SKIP 126  (cells 716)
+              after  PASS 590  SKIP 126  (cells 716)
+   freezers   before PASS 493  SKIP 117  EXPIRED 64  FLAG 16  (cells 690)
+              after  PASS 493  ACCEPTED 64  SKIP 117  FLAG 16  (cells 690)
+   icecream   before PASS 416  SKIP 116  UNVERIFIABLE 40  EXPIRED 40  (cells 612)
+              after  PASS 416  ACCEPTED 40  SKIP 116  UNVERIFIABLE 40  (cells 612)
+   explosive  before PASS 528  SKIP 117  UNVERIFIABLE 36  EXPIRED 3  (cells 684)
+              after  PASS 528  ACCEPTED 3  SKIP 117  UNVERIFIABLE 36  (cells 684)
+
+cells: before 2936, after 2936; the same 2802, renewed 134 (review_by 2026-11-30 -> 2027-02-28 only), moved 0, before only 0, after only 0, EXPIRED after 0
+BEFORE_EQUALS_AFTER: yes (2802 the same, 134 renewed, of 2936 cells)
+
+######## DONE (post): PAGE = CLI, and the All after = the All before — tell the CA: /tmp/icb-rt2-all/out-post-20261211-062228

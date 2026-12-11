@@ -1,0 +1,22 @@
+
+[1m== 0. preflight[0m
+  repo      /opt/icb-platform (branch HEAD)
+  deployed  443a7b72  RT12 (v1.63.0): release — VERSION, CHANGELOG, the runbook with
+[32m  ok[0m  no tracked modifications (359 untracked path(s) present - harmless, ignored)
+
+[1m== 1. fetch[0m
+[32m  ok[0m  a0fac11984262d5626cc37db3ce498070c231f31 already present - no fetch needed
+[32m  ok[0m  a0fac11984262d5626cc37db3ce498070c231f31 = a0fac119
+
+[1m== 2. plan[0m
+  443a7b72 -> a0fac119   (4 commit(s), 108 file(s))
+    a0fac11 RT14 (v1.64.0): release — VERSION, CHANGELOG, the runbook with Michael's blocks, the release kit (the All gate allows only #238's EXPIRED→ACCEPTED re-dating; the page run after the restart; the tee waited for) + its WSL and PowerShell 5.1 sims and tests (#239)
+    e53aef8 RT13 Phase 1 (RULING_1B): "Edit quantity for this quote" — a line's quantity set for one quote, with a reason, marked wherever the quote is checked (#237)
+    134a5b8 RT13 (RULING_2 Q1): the costing audit's review_by dates renewed to 2027-02-28 — a re-dating, not a new acceptance; the pin test off the wall clock (#238)
+    debe5d8 RT12 close (RULING_3): v1.63.0 on prod 18 Nov — the window's OUTCOME + evidence (#236)
+
+  DB migration     no  (no new files in backend/alembic/versions/)
+  SPA rebuild      YES - 1 file(s) under frontend/
+  Service restart  YES - 10 Python file(s) changed
+
+[32m  ok[0m  dry run - nothing changed.

@@ -1,0 +1,282 @@
+
+[1m== 0. preflight[0m
+  repo      /opt/icb-platform (branch HEAD)
+  deployed  443a7b72  RT12 (v1.63.0): release — VERSION, CHANGELOG, the runbook with
+[32m  ok[0m  no tracked modifications (359 untracked path(s) present - harmless, ignored)
+
+[1m== 1. fetch[0m
+[32m  ok[0m  a0fac11984262d5626cc37db3ce498070c231f31 already present - no fetch needed
+[32m  ok[0m  a0fac11984262d5626cc37db3ce498070c231f31 = a0fac119
+
+[1m== 2. plan[0m
+  443a7b72 -> a0fac119   (4 commit(s), 108 file(s))
+    a0fac11 RT14 (v1.64.0): release — VERSION, CHANGELOG, the runbook with Michael's blocks, the release kit (the All gate allows only #238's EXPIRED→ACCEPTED re-dating; the page run after the restart; the tee waited for) + its WSL and PowerShell 5.1 sims and tests (#239)
+    e53aef8 RT13 Phase 1 (RULING_1B): "Edit quantity for this quote" — a line's quantity set for one quote, with a reason, marked wherever the quote is checked (#237)
+    134a5b8 RT13 (RULING_2 Q1): the costing audit's review_by dates renewed to 2027-02-28 — a re-dating, not a new acceptance; the pin test off the wall clock (#238)
+    debe5d8 RT12 close (RULING_3): v1.63.0 on prod 18 Nov — the window's OUTCOME + evidence (#236)
+
+  DB migration     no  (no new files in backend/alembic/versions/)
+  SPA rebuild      YES - 1 file(s) under frontend/
+  Service restart  YES - 10 Python file(s) changed
+
+  rollback anchor 443a7b72 saved to /tmp/icb-rollback-20261211-061717.txt
+
+[1m== 3. database backup - skipped (no migration in this range)[0m
+
+[1m== 4. fast-forward the code[0m
+Updating 443a7b7..a0fac11
+Fast-forward
+ CHANGELOG.md                                       |  22 +
+ backend/VERSION                                    |   2 +-
+ backend/app/formula_engine.py                      |  12 +
+ backend/app/routers/calculator.py                  |  19 +
+ backend/app/services/frozen_quote.py               |   5 +
+ backend/app/services/qty_override.py               | 124 ++++
+ backend/app/static/js/calculator.js                | 164 ++++-
+ backend/app/templates/calculator.html              |  45 +-
+ backend/app/templates/results.html                 |  21 +-
+ .../costing_audit/accepted_differences.prod.yaml   |  14 +-
+ .../tests/costing_audit/accepted_differences.yaml  |  44 +-
+ backend/tests/costing_audit/test_rt7_pins.py       |   2 +-
+ .../tests/journeys/test_quote_quantity_journey.py  | 293 +++++++++
+ backend/tests/test_calculator_enter_chain.py       |   3 +-
+ backend/tests/test_ops_rt12.py                     |  75 +++
+ backend/tests/test_ops_rt14.py                     | 458 +++++++++++++
+ backend/tests/test_rt13_quote_quantity.py          | 475 ++++++++++++++
+ .../out-deploy-20261118-195457/OUTCOME.txt         |  20 +
+ .../icb-deploy-dryrun.txt                          |  26 +
+ .../out-deploy-20261118-195457/icb-deploy.txt      | 496 ++++++++++++++
+ .../out-deploy-20261118-195457/rollback-anchor.txt |   1 +
+ .../out-preflight-20261118-170434/run.log          |  59 ++
+ .../out-verify-20261118-201712/run.log             |  66 ++
+ .../out-post-20261118-195904/SHA256SUMS.out        |   6 +
+ .../out-post-20261118-195904/compare.txt           |  14 +
+ .../reports/prod_chillers.csv                      | 717 +++++++++++++++++++++
+ .../reports/prod_chillers.md                       |  15 +
+ .../reports/prod_explosive.csv                     | 685 ++++++++++++++++++++
+ .../reports/prod_explosive.md                      |  38 ++
+ .../reports/prod_freezers.csv                      | 691 ++++++++++++++++++++
+ .../reports/prod_freezers.md                       |  44 ++
+ .../reports/prod_icecream.csv                      | 613 ++++++++++++++++++
+ .../reports/prod_icecream.md                       |  51 ++
+ .../reports/prod_smoke.csv                         | 235 +++++++
+ .../out-post-20261118-195904/reports/prod_smoke.md |  34 +
+ .../out-post-20261118-200153/SHA256SUMS.out        |   6 +
+ .../out-post-20261118-200153/compare.txt           |  14 +
+ .../reports/prod_chillers.csv                      | 717 +++++++++++++++++++++
+ .../reports/prod_chillers.md                       |  15 +
+ .../reports/prod_explosive.csv                     | 685 ++++++++++++++++++++
+ .../reports/prod_explosive.md                      |  38 ++
+ .../reports/prod_freezers.csv                      | 691 ++++++++++++++++++++
+ .../reports/prod_freezers.md                       |  44 ++
+ .../reports/prod_icecream.csv                      | 613 ++++++++++++++++++
+ .../reports/prod_icecream.md                       |  51 ++
+ .../reports/prod_smoke.csv                         | 235 +++++++
+ .../out-post-20261118-200153/reports/prod_smoke.md |  34 +
+ .../out-pre-20261118-170918/SHA256SUMS.out         |   6 +
+ .../out-pre-20261118-170918/compare.txt            |  14 +
+ .../reports/prod_chillers.csv                      | 717 +++++++++++++++++++++
+ .../reports/prod_chillers.md                       |  15 +
+ .../reports/prod_explosive.csv                     | 685 ++++++++++++++++++++
+ .../reports/prod_explosive.md                      |  38 ++
+ .../reports/prod_freezers.csv                      | 691 ++++++++++++++++++++
+ .../reports/prod_freezers.md                       |  44 ++
+ .../reports/prod_icecream.csv                      | 613 ++++++++++++++++++
+ .../reports/prod_icecream.md                       |  51 ++
+ .../out-pre-20261118-170918/reports/prod_smoke.csv | 235 +++++++
+ .../out-pre-20261118-170918/reports/prod_smoke.md  |  34 +
+ .../out-pre-20261118-195013/SHA256SUMS.out         |   6 +
+ .../out-pre-20261118-195013/compare.txt            |  14 +
+ .../reports/prod_chillers.csv                      | 717 +++++++++++++++++++++
+ .../reports/prod_chillers.md                       |  15 +
+ .../reports/prod_explosive.csv                     | 685 ++++++++++++++++++++
+ .../reports/prod_explosive.md                      |  38 ++
+ .../reports/prod_freezers.csv                      | 691 ++++++++++++++++++++
+ .../reports/prod_freezers.md                       |  44 ++
+ .../reports/prod_icecream.csv                      | 613 ++++++++++++++++++
+ .../reports/prod_icecream.md                       |  51 ++
+ .../out-pre-20261118-195013/reports/prod_smoke.csv | 235 +++++++
+ .../out-pre-20261118-195013/reports/prod_smoke.md  |  34 +
+ .../out-20261118-200314/door_report.txt            |  21 +
+ docs/runbooks/prod-deploy-v1.63.0.md               | 105 ++-
+ docs/runbooks/prod-deploy-v1.64.0.md               | 346 ++++++++++
+ .../journeys/quote_quantity/01-quantity-window.png | Bin 0 -> 109566 bytes
+ .../journeys/quote_quantity/02-marked-quantity.png | Bin 0 -> 98320 bytes
+ .../journeys/quote_quantity/03-reopened-marked.png | Bin 0 -> 126471 bytes
+ .../journeys/quote_quantity/04-costing-view.png    | Bin 0 -> 103586 bytes
+ .../quote_quantity/05-mes-costing-page.png         | Bin 0 -> 103211 bytes
+ frontend/src/screens/Costings/CostingDetail.tsx    |  36 +-
+ ops/prod-release-v1.64.0/local/build_mes_app.ps1   |  58 ++
+ ops/prod-release-v1.64.0/local/check_8000.ps1      |  63 ++
+ ops/prod-release-v1.64.0/mkstage.sh                | 202 ++++++
+ ops/prod-release-v1.64.0/mkstage_window.sh         | 107 +++
+ ops/prod-release-v1.64.0/probe_paths.txt           |  66 ++
+ ops/prod-release-v1.64.0/release.sh                | 620 ++++++++++++++++++
+ ops/prod-release-v1.64.0/sim/RESULTS.md            | 319 +++++++++
+ ops/prod-release-v1.64.0/sim/fakeprod.sh           | 264 ++++++++
+ ops/prod-release-v1.64.0/sim/ps51/click_all.sh     |   7 +
+ ops/prod-release-v1.64.0/sim/ps51/fake8000.py      |  53 ++
+ ops/prod-release-v1.64.0/sim/ps51/fakeprod_down.sh |  11 +
+ ops/prod-release-v1.64.0/sim/ps51/fakeprod_up.sh   |  30 +
+ ops/prod-release-v1.64.0/sim/ps51/forward.sh       |  70 ++
+ ops/prod-release-v1.64.0/sim/ps51/run_blocks.ps1   | 311 +++++++++
+ ops/prod-release-v1.64.0/sim/ps51/stub.cs          |  43 ++
+ ops/prod-release-v1.64.0/sim/run_all.sh            |  78 +++
+ ops/prod-release-v1.64.0/sim/run_sim.sh            | 121 ++++
+ ops/prod-release-v1.64.0/sim/stubs.sh              | 219 +++++++
+ ops/prod-release-v1.64.0/window/rt14_vm.sh         |  85 +++
+ .../window/run_window_cleanup.ps1                  |  21 +
+ .../window/run_window_copy.ps1                     |  44 ++
+ .../window/run_window_fetch.ps1                    |  23 +
+ .../window/run_window_step.ps1                     |  46 ++
+ ops/prod-release-v1.64.0/window/window_common.ps1  |  59 ++
+ ops/prod-rt2/rt2_all.sh                            |  61 +-
+ ops/prod-rt2/rt2_all_compare.py                    |  18 +-
+ ops/prod-rt2/rt2_all_gate.py                       | 128 ++++
+ ops/prod-rt2/rt2_doors.sh                          |   1 +
+ 108 files changed, 18596 insertions(+), 58 deletions(-)
+ create mode 100644 backend/app/services/qty_override.py
+ create mode 100644 backend/tests/journeys/test_quote_quantity_journey.py
+ create mode 100644 backend/tests/test_ops_rt14.py
+ create mode 100644 backend/tests/test_rt13_quote_quantity.py
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-release-v1.63.0/out-deploy-20261118-195457/OUTCOME.txt
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-release-v1.63.0/out-deploy-20261118-195457/icb-deploy-dryrun.txt
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-release-v1.63.0/out-deploy-20261118-195457/icb-deploy.txt
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-release-v1.63.0/out-deploy-20261118-195457/rollback-anchor.txt
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-release-v1.63.0/out-preflight-20261118-170434/run.log
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-release-v1.63.0/out-verify-20261118-201712/run.log
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/SHA256SUMS.out
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/compare.txt
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_chillers.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_chillers.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_explosive.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_explosive.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_freezers.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_freezers.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_icecream.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_icecream.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_smoke.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-195904/reports/prod_smoke.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/SHA256SUMS.out
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/compare.txt
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_chillers.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_chillers.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_explosive.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_explosive.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_freezers.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_freezers.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_icecream.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_icecream.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_smoke.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-post-20261118-200153/reports/prod_smoke.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/SHA256SUMS.out
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/compare.txt
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_chillers.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_chillers.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_explosive.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_explosive.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_freezers.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_freezers.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_icecream.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_icecream.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_smoke.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-170918/reports/prod_smoke.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/SHA256SUMS.out
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/compare.txt
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_chillers.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_chillers.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_explosive.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_explosive.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_freezers.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_freezers.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_icecream.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_icecream.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_smoke.csv
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-all/out-pre-20261118-195013/reports/prod_smoke.md
+ create mode 100644 docs/audit/rt12_2026-11/prod/window_20261118/icb-rt2-doors/out-20261118-200314/door_report.txt
+ create mode 100644 docs/runbooks/prod-deploy-v1.64.0.md
+ create mode 100644 docs/screenshots/journeys/quote_quantity/01-quantity-window.png
+ create mode 100644 docs/screenshots/journeys/quote_quantity/02-marked-quantity.png
+ create mode 100644 docs/screenshots/journeys/quote_quantity/03-reopened-marked.png
+ create mode 100644 docs/screenshots/journeys/quote_quantity/04-costing-view.png
+ create mode 100644 docs/screenshots/journeys/quote_quantity/05-mes-costing-page.png
+ create mode 100644 ops/prod-release-v1.64.0/local/build_mes_app.ps1
+ create mode 100644 ops/prod-release-v1.64.0/local/check_8000.ps1
+ create mode 100644 ops/prod-release-v1.64.0/mkstage.sh
+ create mode 100644 ops/prod-release-v1.64.0/mkstage_window.sh
+ create mode 100644 ops/prod-release-v1.64.0/probe_paths.txt
+ create mode 100644 ops/prod-release-v1.64.0/release.sh
+ create mode 100644 ops/prod-release-v1.64.0/sim/RESULTS.md
+ create mode 100644 ops/prod-release-v1.64.0/sim/fakeprod.sh
+ create mode 100644 ops/prod-release-v1.64.0/sim/ps51/click_all.sh
+ create mode 100644 ops/prod-release-v1.64.0/sim/ps51/fake8000.py
+ create mode 100644 ops/prod-release-v1.64.0/sim/ps51/fakeprod_down.sh
+ create mode 100644 ops/prod-release-v1.64.0/sim/ps51/fakeprod_up.sh
+ create mode 100644 ops/prod-release-v1.64.0/sim/ps51/forward.sh
+ create mode 100644 ops/prod-release-v1.64.0/sim/ps51/run_blocks.ps1
+ create mode 100644 ops/prod-release-v1.64.0/sim/ps51/stub.cs
+ create mode 100644 ops/prod-release-v1.64.0/sim/run_all.sh
+ create mode 100644 ops/prod-release-v1.64.0/sim/run_sim.sh
+ create mode 100644 ops/prod-release-v1.64.0/sim/stubs.sh
+ create mode 100644 ops/prod-release-v1.64.0/window/rt14_vm.sh
+ create mode 100644 ops/prod-release-v1.64.0/window/run_window_cleanup.ps1
+ create mode 100644 ops/prod-release-v1.64.0/window/run_window_copy.ps1
+ create mode 100644 ops/prod-release-v1.64.0/window/run_window_fetch.ps1
+ create mode 100644 ops/prod-release-v1.64.0/window/run_window_step.ps1
+ create mode 100644 ops/prod-release-v1.64.0/window/window_common.ps1
+ create mode 100644 ops/prod-rt2/rt2_all_gate.py
+[32m  ok[0m  at a0fac119 (verified by SHA, not by git describe)
+
+[1m== 5. migrations - skipped[0m
+
+[1m== 6. npm run build[0m
+
+> icb-mes-mockup@0.1.0 build
+> tsc -b && vite build
+
+vite v5.4.21 building for production...
+transforming...
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+✓ 2480 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              2.17 kB │ gzip:   1.08 kB
+dist/assets/index-CQUNIpWs.css              68.63 kB │ gzip:  13.56 kB
+dist/assets/html2canvas.esm-CBrSDip1.js    201.42 kB │ gzip:  48.03 kB
+dist/assets/index-IMy2Lt6K.js            1,202.19 kB │ gzip: 323.57 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 10.42s
+npm notice
+npm notice New major version of npm available! 10.9.8 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+[32m  ok[0m  bundle rebuilt: index-IMy2Lt6K.js
+
+[1m== 7. restart icb-backend[0m
+  active since (before): Thu 2026-12-10 06:20:23 SAST
+  active since (after):  Fri 2026-12-11 06:17:44 SAST
+[32m  ok[0m  restarted
+
+[1m== 8. verify[0m
+  workers started      4 (expected 4)
+  BOOTSTRAP FAILED     0 (expected 0)
+  https://127.0.0.1/health -> 200
+[32m  ok[0m  healthy
+
+[32m[1mDEPLOYED[0m  443a7b72 -> a0fac119  (a0fac11984262d5626cc37db3ce498070c231f31)
+
+Rollback (code-only - additive migrations are left in place deliberately):
+    /opt/icb-platform/deploy/prod/icb-rollback.sh 443a7b72
+
+  or, without the script:
+    sudo -u icb git -C /opt/icb-platform reset --hard 443a7b72
+    sudo -u icb bash -lc 'cd /opt/icb-platform/frontend && npm run build'   # this range touched frontend/
+    sudo systemctl restart icb-backend
+

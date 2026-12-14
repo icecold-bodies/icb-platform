@@ -1,0 +1,8 @@
+#!/bin/bash
+# the real psql.exe on the mirror; the two facts the sim decides are the database's name and the schema head
+. "$SIMBIN/rt15_win"; set -o pipefail
+a=(); sql=; prev=
+for x in "$@"; do case "$prev" in -c|-[A-Za-z]*c) sql=$x ;; esac; prev=$x; a+=("$(mirror "$x")"); done
+[ "$sql" = "select current_database()" ] && { cat "$SIMSTATE/dbname"; exit 0; }
+case "$sql" in *alembic_version*) cat "$SIMSTATE/alembic"; exit 0 ;; esac
+cd /mnt/c && "$PG/psql.exe" "${a[@]}" < /dev/null | tr -d '\r'

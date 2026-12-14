@@ -1,11 +1,12 @@
 """RT15 build — the mirror proof of the manifest: the REAL tool, through its command line, on prod's own rows.
 
-    cd backend; DATABASE_URL=.../icb_prodmirror SESSION_SECRET=x python ../ops/prod-rt15/changelist/prove.py <prod read dir> <out dir>
+    cd backend; DATABASE_URL=.../icb_prodmirror SESSION_SECRET=x python ../ops/prod-rt15/changelist/prove.py <prod read dir> <out dir> [seed]
 
 <prod read dir> holds all.json, rt15_prod.json and impact.json (the list Burt signs). The local prod mirror only:
  1. load prod's snapshot, then everything the snapshot leaves out and the manifest's guards look at: every other plywood
     record, every other body's line on one, and the 14 Settings drafts byte for byte;
- 2. save 28 quotes through the app (14 bodies, double and single rear door);
+ 2. save 28 quotes through the app (14 bodies, double and single rear door) and a repair on a record that is retired;
+    `seed` stops here and leaves them: the mirror as the apply kit's rehearsal (sim/run_data_sim.sh) wants it;
  3. negative controls: a wrong current value, a line re-priced by a cent, a draft saved again, a stranger line on a
     FINN record. Each must abort the WHOLE apply: exit 2, every pricing table byte for byte as it was;
  4. for the three sets of answers (none yet / as the list shows / every question yes): dry-run, apply, second dry-run
@@ -34,6 +35,7 @@ TABLES = ("materials", "bill_of_materials", "configurator_drafts", "bom_override
 Q = list(HOLD)
 ANSWERS = {"hold": {}, "as_the_list_shows": {Q[0]: True, Q[1]: False, Q[2]: False, Q[3]: False},
            "every_yes": {Q[0]: True, Q[1]: True, Q[2]: True, Q[3]: True, Q[4]: 21}}
+RETIRED = 957                    # 18 MM PF PLYWOOD: off every line, retired by the change
 LOG: list[str] = []
 
 
@@ -157,6 +159,24 @@ class Quotes:
                     rid = r.json()["record_id"]
                     self.saved[rid] = {"body": b["name"], "door": door, "payload": p, "stored": self.stored(rid)}
 
+        lines = [{"kind": "stock", "key": "s1", "material_id": RETIRED, "qty": 2, "notes": None, "origin": None, "excluded": False}]
+        self.repair = {"is_repair": True, "trailer_type_id": None, "repair_type": "RT15 PROOF", "repair_scope": None,
+                       "repair_lines": lines, "profit_margin": 5, "ratio_value": 0.55, "ratio_label": "55%", "discount_kind": None,
+                       "discount_input": None, "repair_vehicle": None, "dimensions": {}, "customer_id": self.customer["drd"]}
+        r = self.http.post("/api/approve", json=self.repair, headers=self.h)
+        if r.status_code != 200:
+            stop(f"PROOF FAILED: saving the repair: {r.status_code} {r.text[:300]}")
+        self.repair_id = r.json()["record_id"]
+        self.repair_stored = self.stored(self.repair_id)
+
+    def repair_kept(self) -> bool:
+        """The saved repair on the retired record, re-opened: the stored copy untouched, the line at its saved price."""
+        r = self.http.post("/api/calculate", json={**self.repair, "frozen_record_id": self.repair_id}, headers=self.h)
+        was = json.loads(self.repair_stored)
+        price = lambda d: [(i["material"], i["unit_price"], i["line_cost"]) for i in d["items"]]  # noqa: E731
+        return (r.status_code == 200 and self.stored(self.repair_id) == self.repair_stored and price(r.json()) == price(was)
+                and r.json()["grand_total"] == was["grand_total"])
+
     def stored(self, rid: int) -> str:
         from app.database import CalculationRecord, SessionLocal
         with SessionLocal() as db:
@@ -209,7 +229,7 @@ class Quotes:
     def close(self) -> None:
         from app.database import CalculationRecord, Customer, SessionLocal, UserSession
         with SessionLocal() as db:
-            for rid in self.saved:
+            for rid in [*self.saved, self.repair_id]:
                 db.delete(db.get(CalculationRecord, rid))
             db.flush()
             for cid in self.customer.values():
@@ -307,6 +327,9 @@ def main(argv: list[str]) -> int:
     need(not bad, f"{n} quotes saved through the app and re-opened: {lines} lines and every total to the cent")
     hits, bad = quotes.today(set())
     need(not bad and hits == 0, "'Update to today's prices' before the change: no line moves on any of them")
+    need(quotes.repair_kept(), "a repair saved on record 957 (18 MM PF PLYWOOD, to be retired)")
+    if argv[2:] == ["seed"]:
+        return 0
     with engine.connect() as conn:
         before = prints(conn)
     say("3. negative controls (the manifest for 'none answered yet')")
@@ -352,6 +375,7 @@ def main(argv: list[str]) -> int:
             n, lines, bad = quotes.check()
             need(not bad, f"{n} saved quotes re-opened after the apply: {lines} lines and every total as saved"
                  + (f"; FIRST: {bad[0]}" if bad else ""))
+            need(quotes.repair_kept(), "a saved repair on a record that is now retired re-opens at its saved price")
             hits, bad = quotes.today({r["bom_id"] for r in plan["changes"]})
             need(not bad and hits > 0, f"'Update to today's prices' on those quotes: {hits} lines move, all on the list"
                  + (f"; FIRST: {bad[0]}" if bad else ""))

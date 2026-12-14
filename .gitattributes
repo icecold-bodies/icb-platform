@@ -13,3 +13,4 @@ deploy/prod/*.sh                    text eol=lf
 
 # v1.57.3 — ops scripts pasted/run on the Linux VM (prod_baseline.sh): LF everywhere.
 ops/**/*.sh         text eol=lf
+ops/prod-rt15/sim/winbin/*  text eol=lf

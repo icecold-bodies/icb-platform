@@ -1,0 +1,6 @@
+# shellcheck shell=bash
+# sourced by the four stand-ins: the real Windows tools, and the sim's database for prod's name
+PG="/mnt/c/Program Files/PostgreSQL/18/bin"
+export WSLENV=PGOPTIONS
+mirror() { printf '%s' "${1/\/icb_platform//icb_prodmirror}"; }
+winp() { printf 'C:/%s' "${1#/mnt/c/}"; }

@@ -77,9 +77,29 @@ EOF
   printf 'SIM=%s\nSIMSTATE=%s\n' "$SIM" "$SIMSTATE" > "$SIM/fp.env"
 }
 
+# fp_data  the apply kit's prod: fp_prod, with psql / pg_dump / pg_restore / the venv python handed to the REAL Windows ones
+#           on the local prod mirror (icb_prodmirror, loaded and given saved quotes by changelist/prove.py ... seed). The
+#           tool, the deployed app (v1.64.0) and the database are real; only the NAME icb_platform stands for the mirror.
+#           The stand-ins are the files in winbin/; files cross by copy ($SIM_WIN/x): a Windows program cannot open root's
+#           files in WSL. Needs SIM_DB_PW (the local dev role's password) in the environment.
+fp_data() {
+  fp_prod || return 1
+  SIM_WIN=/mnt/c/Users/micge/AppData/Local/Temp/rt15/datasim-$(basename "$SIM")
+  mkdir -p "$SIM_WIN/x" "$SIM_WIN/repo" "$SIM/var/backups" || return 1
+  git -C "$SIM/opt/icb-platform" archive HEAD backend | tar -x -C "$SIM_WIN/repo" || return 1
+  sed -i "s#sim-not-real@#${SIM_DB_PW:?the local dev role password}@#" "$SIM/etc/icb/backend.env"
+  cp "$SIMKIT/win_tool.py" "$SIM_WIN/win_tool.py" || return 1
+  cp "$SIMKIT"/winbin/{rt15_win,psql,pg_dump,pg_restore} "$SIM/bin/" || return 1
+  cp "$SIMKIT/winbin/python" "$SIM/opt/icb-platform/.venv/bin/python" || return 1
+  chmod +x "$SIM/bin/"* "$SIM/opt/icb-platform/.venv/bin/python"
+  SIMBIN=$SIM/bin; export SIM_WIN SIMBIN
+  printf 'SIM=%s\nSIMSTATE=%s\nexport SIM_WIN=%s SIMBIN=%s\n' "$SIM" "$SIMSTATE" "$SIM_WIN" "$SIMBIN" > "$SIM/fp.env"
+}
+
 fp_run() { # $1 = one command line, run as prod runs it
   FP_CMD=$1 FP_SIM=$SIM SIMSTATE=$SIMSTATE SIMFAKEPY=$SIM/fakepy unshare -m -u bash -c '
     hostname "$(cat "$SIMSTATE/hostname")" &&
     mount --bind "$FP_SIM/opt" /opt && mount --bind "$FP_SIM/etc" /etc && mount --bind "$FP_SIM/tmp" /tmp &&
+    { [ ! -d "$FP_SIM/var/backups" ] || mount --bind "$FP_SIM/var/backups" /var/backups; } &&
     export PATH="$FP_SIM/bin:$PATH" && cd /tmp && bash -c "$FP_CMD"'
 }

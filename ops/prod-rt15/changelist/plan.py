@@ -71,6 +71,12 @@ class Draft:
         return next((n for n in self.flags if name in (str(n.get("label") or "").strip().upper(),
                                                        str(n.get("flagBindingName") or "").strip().upper())), None)
 
+    def emptied(self, gone: list[dict]) -> dict | None:
+        """The folder these choices leave empty, when they are all it holds."""
+        ids = {n["id"] for n in gone}
+        return next(({"id": n["id"], "label": n["label"]} for n in self.nodes
+                     if n.get("childIds") and set(n["childIds"]) == ids), None)
+
     def opens_on(self, conditions: list[dict]) -> bool | None:
         """Is a line with these conditions in a new quote as the body opens? None: a choice this draft does not know."""
         for c in conditions:
@@ -88,13 +94,17 @@ def conditions(line: dict) -> list[dict]:
     return v or []
 
 
+def was_on(line: dict, mats: dict) -> str:
+    return f"{thickness(mats[line['material_id']]['name']):g} mm is the default"
+
+
 def build(prod: dict) -> dict:
     mats = {m["id"]: m for m in prod["materials"]}
     drafts = {d["trailer_type_id"]: Draft(d["draft"]) for d in prod["drafts"]}
     names = {ln["trailer_type_id"]: ln["body"] for ln in prod["lines"]}
     ours = [ln for ln in prod["lines"] if ln["trailer_type_id"] in FLOOR and not ln["is_body_option"]]
     masters = [ln for ln in prod["lines"] if ln["is_body_option"]]
-    changes, same, flags = [], [], []
+    changes, same, flags, radio = [], [], [], []
 
     def price(ln) -> float:
         own = ln.get("unit_price_override")
@@ -134,26 +144,40 @@ def build(prod: dict) -> dict:
         if len(on) != 1:
             stop(f"{floors[0]['body']}: {len(on)} plywood floor lines are on when a quote opens (lines "
                  f"{[(ln['id'], state[ln['id']]) for ln in floors]}); one is needed to switch")
-        keep, rest = on[0], [ln for ln in floors if ln is not on[0]]
+        # a choice that already IS the target board (Michael's 21 mm on Meat Hanger Large) is the one to open on: the
+        # default moves to it; the line now on by default stays a choice, at its own thickness
+        ready = [ln for ln in floors if ln is not on[0] and is_finn(mats[ln["material_id"]]["name"])
+                 and thickness(mats[ln["material_id"]]["name"]) == mm and body != ICE_MEDIUM]
+        keep = ready[0] if len(ready) == 1 else on[0]
+        rest = [ln for ln in floors if ln is not keep]
+        if keep is not on[0]:
+            a, b = d.flag(conditions(on[0])[0]), d.flag(conditions(keep)[0])
+            radio.append({"body_id": body, "body": keep["body"], "what": "default moves", "off": a["id"], "on": b["id"],
+                          "off_label": a["label"], "on_label": b["label"],
+                          "board_today": mats[on[0]["material_id"]]["name"]})
         r = row(keep)
         was = r["now"]["thickness"]
-        bits = []
+        bits = [] if keep is on[0] else [f"becomes the default board ({was_on(on[0], mats)} today)"]
         if r["now"]["basis"] == "per sheet":
             bits.append(f"was R {r['now']['price']:.2f} per sheet; now priced per m²")
         if was and was != mm:
             bits.append(f"{was:g} mm -> {mm} mm")
         flag = ""
         if body in (19, 25):
-            flag = (f"Correct this floor from R {r['now']['per_m2']:.2f} to R {FINN[mm]:.2f} per m²? Today's price is far below "
-                    f"what a {mm} mm board costs.")
+            flag = (f"Correct this floor from R {r['now']['per_m2']:.2f} to R {FINN[mm]:.2f} per m²? Today's price is "
+                    f"{100 * r['now']['per_m2'] / FINN[mm]:.0f}% of the {mm} mm list price.")
         ch = switch(keep, mm, "floor", note="; ".join(bits), flag=flag)
         if body == ICE_MEDIUM:
             for ln in rest:
                 x = row(ln)
                 x.update(kind="floor choice removed", new=None, delta=None, flag="",
-                         note="One board on this body: the floor choice goes.")
+                         note="one board on this body")
                 changes.append(x)
             if conditions(keep):
+                gone = [d.flag(c) for ln in floors for c in conditions(ln)]
+                radio.append({"body_id": body, "body": keep["body"], "what": "choices removed",
+                              "nodes": [n["id"] for n in gone], "labels": [n["label"] for n in gone],
+                              "folder": d.emptied(gone)})
                 ch["new"]["conditions"] = []
                 ch["note"] += "; on every quote, not a choice"
         else:
@@ -161,7 +185,7 @@ def build(prod: dict) -> dict:
                 x, name = row(ln), mats[ln["material_id"]]["name"]
                 t = x["now"]["thickness"]
                 if is_finn(name) and t in FINN:
-                    switch(ln, int(t), "floor choice", note="A choice in the floor radio, same thickness: on the FINN list")
+                    switch(ln, int(t), "floor choice", note=f"stays on offer as a choice, at the {t:g} mm list price")
                 else:
                     x["why"] = "A choice in the floor radio (Michael's): left as it is."
                     same.append(x)
@@ -172,38 +196,43 @@ def build(prod: dict) -> dict:
         ply = bool(re.search(r"ply", name, re.I))
         if body in MEAT and section == "SIDES" and ply:
             was = thickness(name)
-            switch(ln, 4, "meat sides", may_fall=True, note="The one intended price drop; " + (
-                f"{was:g} mm -> 4 mm FINN" if was != 4 else "this line already reads 4 mm, at the 6 mm price"))
+            switch(ln, 4, "meat sides", may_fall=True, note="the one intended price drop; " + (
+                f"{was:g} mm -> 4 mm" if was != 4 else "already named 4 mm"))
         elif body in EXPLOSIVE and re.search(r"laminated.*kick|kick.*laminated", name, re.I):
             r = row(ln)
             r.update(kind="kick plates removed", new=None, delta=None, flag="",
-                     note="No longer offered on this body; the aluminium ones stay.")
+                     note="the metal kick plates stay")
             changes.append(r)
         elif body in EXPLOSIVE and section == "DRD" and ply and thickness(name) == 6:
-            changes.append(_door(row(ln), mats, masters))
+            changes.append(_door(row(ln), mats, masters, ours))
         elif section != "FLOOR" and ply and "kick" not in name.lower():
             r = row(ln)
-            r["why"] = "Walls, roofs and other doors are not in the change: PF stays."
+            r["why"] = ("Already 4 mm PF: nothing to do." if body in EXPLOSIVE and section == "DRD" else
+                        "Walls, roofs and other doors are not in the change: PF stays (Michael, 14 Dec).")
             same.append(r)
 
     plan = {"bodies": [{"id": b, "name": names[b], "floor_mm": FLOOR[b]} for b in ORDER],
             "changes": sorted(changes, key=lambda r: (ORDER.index(r["body_id"]), r["section"] != "FLOOR", r["bom_id"])),
-            "same": sorted(same, key=lambda r: (ORDER.index(r["body_id"]), r["section"], r["bom_id"])), "flags": flags}
+            "same": sorted(same, key=lambda r: (ORDER.index(r["body_id"]), r["section"], r["bom_id"])), "flags": flags,
+            "radio": radio}
     plan["materials"] = _materials(plan, prod, mats)
     _check(plan)
     return plan
 
 
-def _door(r: dict, mats: dict, masters: list[dict]) -> dict:
-    """An explosive rear door: 6 mm -> 4 mm, still PF. It re-uses a 4 mm PF record prod already has, at today's price."""
+def _door(r: dict, mats: dict, masters: list[dict], ours: list[dict]) -> dict:
+    """An explosive rear door: 6 mm -> 4 mm, still PF: the 4 mm PF record this body already uses (its single door, its
+    walls), at today's price."""
     now = r["now"]
     option_mats = {m["material_id"] for m in masters}
     pf4 = [m for m in mats.values() if thickness(m["name"]) == 4 and m["is_active"] and m["id"] not in option_mats
            and re.search(r"\bPF\b", m["name"]) and not is_finn(m["name"]) and "kick" not in m["name"].lower()]
     if not pf4:
         stop("no active 4 mm PF plywood record for the explosive rear doors")
-    best = min(pf4, key=lambda m: (abs(float(m["price_per_unit"] or 0) - now["per_m2"]), m["id"]))
-    low = min(float(m["price_per_unit"]) for m in pf4 if m["price_per_unit"])
+    here = {ln["material_id"] for ln in ours if ln["trailer_type_id"] == r["body_id"]}
+    best = min(pf4, key=lambda m: (m["id"] not in here, abs(float(m["price_per_unit"] or 0) - now["per_m2"]), m["id"]))
+    in_use = {ln["material_id"] for ln in ours}
+    low = min(float(m["price_per_unit"]) for m in pf4 if m["price_per_unit"] and m["id"] in in_use)
     own = None if cents(best["price_per_unit"]) == cents(now["per_m2"]) else cents(now["per_m2"])
     r.update(kind="explosive rear doors", delta=0.0, note="6 mm -> 4 mm, still PF",
              new={"material": best["name"], "material_id": best["id"], "thickness": 4, "price": cents(now["per_m2"]),
@@ -221,13 +250,14 @@ def _materials(plan: dict, prod: dict, mats: dict) -> dict:
         users.setdefault(ln["material_id"], []).append(ln)
     other = {}                                                # material id -> what else points at it
     for ref in prod["references"]:
-        if ref["table"].endswith("bill_of_materials") and ref["column"] == "material_id":
-            continue
-        if ref["table"].endswith("price_history"):
-            continue                                          # a history row is not a user
+        if ref["target"].split(".")[-1] != "materials" or ref["table"].endswith("_history"):
+            continue                                          # a line's number is not a material; a history row is no user
         for mid, n in ref["counts"].items():
             if n:
                 other.setdefault(int(mid), []).append(f"{ref['table'].split('.')[-1]}.{ref['column']} x{n}")
+
+    def bodies_of(lines) -> list[str]:
+        return sorted({ln["body"] or f"a removed body (no. {ln['trailer_type_id']})" for ln in lines})
 
     def stays(mid: int) -> list:
         return [ln for ln in users.get(mid, []) if ln["id"] not in leaving]
@@ -254,13 +284,18 @@ def _materials(plan: dict, prod: dict, mats: dict) -> dict:
         m, left = mats[mid], stays(mid)
         rec = {"id": mid, "name": m["name"], "unit": m["unit_of_measure"], "price": m["price_per_unit"]}
         if left or mid in other:
-            kept.append({**rec, "used_by": sorted({ln["body"] for ln in left}) + other.get(mid, [])})
+            kept.append({**rec, "used_by": bodies_of(left) + other.get(mid, [])})
         else:
             retire.append(rec)
     typos = [{"id": m["id"], "name": m["name"], "master": any(ln["is_body_option"] for ln in users.get(m["id"], [])),
-              "used_by": sorted({ln["body"] for ln in users.get(m["id"], [])})}
-             for m in mats.values() if re.search(r"plyww", m["name"], re.I) and m["is_active"]]
-    return {"create": create, "reuse": reuse, "retire": retire, "kept": kept, "typos": typos}
+              "used_by": bodies_of(users.get(m["id"], []))}
+             for m in mats.values() if re.search(r"plyww", m["name"], re.I) and m["is_active"]
+             and any(ln["trailer_type_id"] in FLOOR for ln in users.get(m["id"], []))]
+    # FINN / Birch records no line uses today: leftovers of the same tangle
+    idle = [{"id": m["id"], "name": m["name"], "unit": m["unit_of_measure"], "price": m["price_per_unit"], "idle": True}
+            for m in mats.values() if is_finn(m["name"]) and m["is_active"] and not users.get(m["id"])
+            and m["id"] not in other and m["id"] not in taken]
+    return {"create": create, "reuse": reuse, "retire": retire + idle, "kept": kept, "typos": typos}
 
 
 def _check(plan: dict) -> None:

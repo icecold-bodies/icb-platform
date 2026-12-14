@@ -7,6 +7,7 @@ Quote numbers only on the live-costings sheet (G4); the PDF carries their counts
 from __future__ import annotations
 
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -20,8 +21,23 @@ def nice(name: str) -> str:
             .replace("Up to", "up to").replace(" Up", " up").replace(" Meter", " m").replace("Small-Medium", "Small-Med"))
 
 
+def day(prod: dict) -> str:
+    d = date.fromisoformat(prod["read_at"][:10])
+    return f"{d.day} {d:%B %Y}"
+
+
 def rand(v, sign=False) -> str:
     return "" if v is None else (f"{'+' if sign and v > 0 else ''}{v:,.2f}" if abs(v) > 0.004 else "0.00")
+
+
+def floor_on(costing: dict):
+    """R per m2 of the floor board a saved costing carries (a per-sheet line of its day converted), or None."""
+    from plan import PER_SHEET
+    ln = next((x for x in costing["lines"] if x["category"] == "FLOOR" and not x["excluded"] and x["line_cost"]
+               and re.search(r"ply|pheno", x["material"], re.I)), None)
+    if ln is None:
+        return None
+    return ln["unit_price"] / (2.98 if PER_SHEET.search(ln["formula"] or "") else 1)
 
 
 def load(folder: Path):
@@ -43,7 +59,7 @@ def sign_rows(plan) -> list[dict]:
                     "now_price": round(now["per_m2"], 2), "per": per, "basis": now["basis"],
                     "sheet": now["price"] if now["basis"] == "per sheet" else None,
                     "new": new["material"] if new else "removed", "new_price": new["price"] if new else None,
-                    "delta": r["delta"], "note": r["note"], "flag": r["flag"], "kind": r["kind"]})
+                    "delta": r["delta"], "note": r["note"][:1].upper() + r["note"][1:], "flag": r["flag"], "kind": r["kind"]})
     return out
 
 
@@ -88,7 +104,7 @@ def workbook(path: Path, plan, impact, prod, live, banner: str) -> None:
     money, move = '#,##0.00', '+#,##0.00;-#,##0.00;0.00'
     rows = sign_rows(plan)
     sheet("Change list", ["FINN / Birch plywood: every line that changes", f"Prices read from the live system on "
-                          f"{prod['read_at'][:10]}. Shaded lines need a decision. Saved costings are not touched."],
+                          f"{day(prod)}. Shaded lines need a decision. Saved costings are not touched."],
           [("Body", 24, None), ("Part", 22, None), ("Board now", 26, None), ("Now R", 11, money), ("per", 7, None),
            ("New board", 24, None), ("New R / m²", 11, money), ("Change R / m²", 12, move), ("Note", 46, None),
            ("To decide", 52, None), ("Burt: OK? (Y / N)", 12, None), ("Line no.", 9, None)],
@@ -114,7 +130,7 @@ def workbook(path: Path, plan, impact, prod, live, banner: str) -> None:
           [("Create", x["name"], x["unit"], x["price"], "New", "") for x in m["create"]]
           + [("Re-use", x["name"], x["unit"], x["price"], f"was '{x['was']['name']}', unit '{x['was']['unit_of_measure']}', "
               f"R {x['was']['price_per_unit']:.2f}; used by no other body", x["id"]) for x in m["reuse"]]
-          + [("Retire", x["name"], x["unit"], x["price"], "No line uses it after the change", x["id"]) for x in m["retire"]]
+          + [("Retire", x["name"], x["unit"], x["price"], "No line uses it today" if x.get("idle") else "No line uses it after the change", x["id"]) for x in m["retire"]]
           + [("Keep", x["name"], x["unit"], x["price"], "Still used by: " + ", ".join(x["used_by"]), x["id"]) for x in m["kept"]]
           + [("Keep (misspelt)", x["name"], "", None, ("An option the quote page matches by its spelling: renaming it would "
               "switch its floor off. " if x["master"] else "Not part of this change. ") + "Used by: " + ", ".join(x["used_by"]),
@@ -127,14 +143,17 @@ def workbook(path: Path, plan, impact, prod, live, banner: str) -> None:
     rows, marks = [], []
     for b in plan["bodies"]:
         mine = sorted(live.get(b["id"], []), key=lambda c: (str(c["status"]), str(c["quote_number"])))
-        rows.append((nice(b["name"]), f"{len(mine)} live", "", "", ""))
+        new = next(r["new"]["price"] for r in plan["changes"] if r["kind"] == "floor" and r["body_id"] == b["id"])
+        rows.append((nice(b["name"]), f"{len(mine)} live", "", "", "", None, new))
         marks.append("total")
         for c in mine:
-            rows.append(("", c["quote_number"], c["rev"], c["status"], str(c["created_at"])[:10]))
+            f = floor_on(c)
+            rows.append(("", c["quote_number"], c["rev"], c["status"].replace("_", " "), c["created"], f and round(f, 2), None))
             marks.append(None)
     sheet("Live costings", ["Live costings on the bodies that change", "Their saved prices do not move. Re-quoting any of "
                             "them at the new prices is Burt's decision. Quote numbers only; the newest REV of each."],
-          [("Body", 24, None), ("Quote number", 24, None), ("REV", 7, None), ("Status", 16, None), ("Saved", 12, None)],
+          [("Body", 24, None), ("Quote number", 24, None), ("REV", 7, None), ("Status", 16, None), ("Saved", 12, None),
+           ("Floor R / m² on the quote", 14, money), ("New R / m²", 11, money)],
           rows, marks)
     wb.save(path)
 
@@ -161,14 +180,16 @@ def pdf(path: Path, plan, impact, prod, live, banner: str) -> None:
         t = Table(data, colWidths=[c[1] * mm for c in cols], repeatRows=1)
         st = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F3864")), ("VALIGN", (0, 0), (-1, -1), "TOP"),
               ("LINEBELOW", (0, 1), (-1, -1), 0.3, colors.HexColor("#BFBFBF")),
-              ("TOPPADDING", (0, 0), (-1, -1), 1.8), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.2)]
+              ("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]
         st += [("BACKGROUND", (0, i), (-1, i), colors.HexColor("#FFF2CC")) for i, m in enumerate(marks or [], 1) if m]
         t.setStyle(TableStyle(st))
         return t
 
     rows = sign_rows(plan)
+    today = {r["body_id"]: r["now"]["material"] for r in plan["changes"] if r["kind"] == "floor"}
+    today.update({m["body_id"]: m["board_today"] for m in plan["radio"] if m["what"] == "default moves"})
     story = [Paragraph("FINN / Birch plywood on all bodies: the price change list", h1),
-             Paragraph(f"Prices read from the live system on {prod['read_at'][:10]}. Nothing has been changed yet: this list "
+             Paragraph(f"Prices read from the live system on {day(prod)}. Nothing has been changed yet: this list "
                        "is signed first. Saved costings keep their prices.", body)]
     if banner:
         story.append(Paragraph(f"<font color='#C00000'><b>{escape(banner)}</b></font>", body))
@@ -177,7 +198,7 @@ def pdf(path: Path, plan, impact, prod, live, banner: str) -> None:
               table([("Body", 48, 0), ("Size (m)", 34, 0), ("Floor now", 46, 0), ("New floor", 26, 0), ("Cost now R", 28, 1),
                      ("Cost new R", 28, 1), ("Change R", 24, 1), ("Change", 18, 1), ("Live quotes", 20, 1)],
                     [(nice(b["name"]), " x ".join(f"{v:g}" for v in b["size"]),
-                      next(r["now"] for r in rows if r["kind"] == "floor" and r["body"] == nice(b["name"])),
+                      today[b["id"]],
                       f"{b['floor_mm']} mm FINN", rand(b["drd"]["before"]), rand(b["drd"]["after"]),
                       rand(b["drd"]["move"], True), f"{100 * b['drd']['move'] / b['drd']['before']:+.1f}%",
                       len(live.get(b["id"], []))) for b in impact])]

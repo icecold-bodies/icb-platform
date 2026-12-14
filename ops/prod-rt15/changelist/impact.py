@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -68,13 +69,20 @@ def cost_all(conn, plan: dict, drafts: dict, golden: dict) -> dict:
         """The audit's probe, plus the draft's radio choices that have no option row (Ice Medium's floor)."""
         def build_payload(self, sc):
             payload, unmatched, notes = super().build_payload(sc)
+            names = {m["id"]: m["name"] for m in self.masters(sc.trailer_id)}
             for n in drafts[sc.trailer_id].flags:
-                if n.get("flagBindingId") is None and n.get("label") not in payload["flag_overrides"]:
-                    payload["flag_overrides"][n["label"]] = bool(n.get("flagValue"))
-            for n in drafts[sc.trailer_id].flags:       # a bound option answers to its draft label too, as the page sends it
-                sel = payload["body_option_selections"].get(str(n.get("flagBindingId")))
-                if sel is not None:
-                    payload["flag_overrides"].setdefault(n["label"], sel)
+                bound = n.get("flagBindingId")
+                if bound is None:                       # a choice with no option row (Ice Medium's floor)
+                    payload["flag_overrides"].setdefault(n["label"], bool(n.get("flagValue")))
+                elif re.search(r"ply|pheno|finn", n["label"], re.I):
+                    on = bool(n.get("flagValue"))       # a bound board choice opens as the body's draft says
+                    payload["body_option_selections"][str(bound)] = on
+                    for alias in {n["label"], n.get("flagBindingName"), names.get(bound)} - {None, ""}:
+                        payload["flag_overrides"][alias] = on
+                else:                                   # a bound option answers to its draft label too
+                    sel = payload["body_option_selections"].get(str(bound))
+                    if sel is not None:
+                        payload["flag_overrides"].setdefault(n["label"], sel)
             return payload, unmatched, notes
 
     with Session(bind=conn, join_transaction_mode="create_savepoint") as s:
@@ -136,6 +144,10 @@ def main(argv: list[str]) -> int:
         txn = conn.begin()
         before = cost_all(conn, plan, drafts, golden)
         apply(conn, plan)
+        for move in plan["radio"]:                      # Meat Hanger Large opens on its 21 mm choice
+            for n in drafts[move["body_id"]].flags:
+                if n["id"] in (move.get("off"), move.get("on")):
+                    n["flagValue"] = int(n["id"] == move["on"])
         after = cost_all(conn, plan, drafts, golden)
         txn.rollback()
     changed = {r["bom_id"]: r for r in plan["changes"]}
@@ -150,6 +162,10 @@ def main(argv: list[str]) -> int:
                      if abs((lines[i].total if i in lines else 0) - (old[i].total if i in old else 0)) > 0.004}
             if not moved <= set(changed):
                 stop(f"{b['name']}: lines outside the plan moved: {sorted(moved - set(changed))}")
+            boards = [(ln.bom_id, ln.desc) for ln in y.lines if not ln.excluded and ln.section == "FLOOR" and ln.qty
+                      and re.search(r"ply|pheno", ln.desc, re.I)]
+            if len(boards) != 1:
+                stop(f"{b['name']} {door}: {len(boards)} floor boards on the costing: {boards}")
             floor = [ln for i, ln in lines.items() if i in changed and changed[i]["kind"] == "floor"]
             if len(floor) != 1 or abs(floor[0].price - changed[floor[0].bom_id]["new"]["price"]) > 0.005:
                 stop(f"{b['name']} {door}: the new floor line did not cost as planned: {floor}")

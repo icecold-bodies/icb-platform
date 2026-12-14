@@ -144,10 +144,9 @@ reset; line dryrun; done_ "the dry-run, pasted afterwards, says where prod is" "
 echo "== 6. someone saves while the change runs"
 reset; line revert; done_ "(undone first)" "(revert)"
 CALC=$(sql "select min(id) from icb_costings.calculations"); reset
-echo "PGOPTIONS='' \"\$SIMBIN/psql\" '$URL' -XAtq -c \"update icb_costings.calculations set updated_at = now() where id = $CALC\"" > "$SIMSTATE/after_apply"
-WAS=$(sql "select coalesce(updated_at::text, '') from icb_costings.calculations where id = $CALC")
+echo "PGOPTIONS='' \"\$SIMBIN/psql\" '$URL' -XAtq -c \"update icb_costings.calculations set decline_reason = 'sim' where id = $CALC\"" > "$SIMSTATE/after_apply"
 line apply; stopped "a saved costing edited in the same minute" SAVED "1 of 29 saved costings are not as they were (row ids $CALC)" "THE CHANGE IS ON PROD (journal "
-sql "update icb_costings.calculations set updated_at = nullif('$WAS', '')::timestamp where id = $CALC"
+sql "update icb_costings.calculations set decline_reason = null where id = $CALC"
 reset; line revert; done_ "the revert still works" "(revert)"
 same && ok "the six tables are row for row as at the start" || { bad "the mirror is not as at the start"; diff <(echo "$BEFORE") <(echo "$NOW") | sed 's/^/        | /'; }
 [ -z "$(git -C "$SIM/opt/icb-platform" status --porcelain --untracked-files=no)" ] && ok "prod's tracked files are untouched" || bad "a tracked file changed"

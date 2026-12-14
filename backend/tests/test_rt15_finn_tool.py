@@ -278,10 +278,15 @@ def test_nobody_can_save_between_the_guards_and_the_write(world, tmp_path, capsy
             b.execute(sa.text("UPDATE materials SET price_per_unit = 1 WHERE id = :i"), {"i": world["old"]})
         b.rollback()
         a.rollback()
-    real = sa.text
+    real, plan = sa.text, PC.build_plan
+
+    def impatient(conn, *a):
+        conn.execute(real("SET LOCAL lock_timeout = '3s'"))                       # no lock -> an error here, never a hang
+        return plan(conn, *a)
     with engine.connect() as b:
         b.execute(real("UPDATE materials SET price_per_unit = 1 WHERE id = :i"), {"i": world["old"]})        # not committed
         mp = pytest.MonkeyPatch()
+        mp.setattr(PC, "build_plan", impatient)
         mp.setattr(sa, "text", lambda s, *x, **k: real(s.replace("'10s'", "'300ms'"), *x, **k))
         try:
             assert _run("--manifest", _write(tmp_path, _doc(world)), "--apply", "--out-dir", str(tmp_path)) == 2

@@ -71,6 +71,7 @@ EOF
 #!/bin/bash
 while [ $# -gt 0 ]; do case "$1" in -u) shift 2;; -n|-E|-H) shift;; -*) shift;; *) break;; esac; done
 export SUDO_USER=mickeyger          # as prod's sudo sets it: the user who typed the password
+[ -f "$SIMSTATE/sudo_refuses" ] && { echo "sudo: 3 incorrect password attempts" >&2; exit 1; }
 exec "$@"
 EOF
   chmod +x "$SIM/bin/"*

@@ -36,6 +36,10 @@ case "$tool" in
     cmd="${args[*]:$i}"
     [ -n "$cmd" ] || { echo "ssh stub: an interactive login is not modelled" >&2; exit 255; }
     echo "   -> remote command: $cmd" >> "$SIM/forward.log"
+    # the connection breaks under the long step: the window gets 255 at once, the step goes on (rt15_data.sh ignores HUP)
+    if [ -f "$SIMSTATE/ssh_drops" ] && [[ "$cmd" == sudo\ * ]]; then
+      fp_run "$cmd" > /dev/null 2>&1; echo "client_loop: send disconnect: Connection reset" >&2; exit 255
+    fi
     fp_run "$cmd"
     exit $? ;;
   scp)

@@ -5,4 +5,5 @@ a=(); sql=; prev=
 for x in "$@"; do case "$prev" in -c|-[A-Za-z]*c) sql=$x ;; esac; prev=$x; a+=("$(mirror "$x")"); done
 [ "$sql" = "select current_database()" ] && { cat "$SIMSTATE/dbname"; exit 0; }
 case "$sql" in *alembic_version*) cat "$SIMSTATE/alembic"; exit 0 ;; esac
-cd /mnt/c && "$PG/psql.exe" "${a[@]}" < /dev/null | tr -d '\r'
+# psql.exe started from WSL cannot find its own path and says so on stderr: that one line is the sim's, not a result
+cd /mnt/c && "$PG/psql.exe" "${a[@]}" < /dev/null 2> >(grep -v 'could not find a "psql' >&2) | tr -d '\r'

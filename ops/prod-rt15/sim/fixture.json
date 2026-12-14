@@ -1,0 +1,254 @@
+{
+ "_comment": "RT15 sims: a fake prod's plywood (no names). Two floors, one per-sheet ice-cream floor, a kick plate, an unused duplicate material; costings: N1 twice (REV 0 and REV 1), A2 with a free-hand line whose text must never reach the file.",
+ "bodies": [
+  {
+   "id": 12,
+   "name": "MEAT HANGER LARGE"
+  },
+  {
+   "id": 16,
+   "name": "ICECREAM BODY SMALL"
+  },
+  {
+   "id": 17,
+   "name": "ICECREAM BODY MEDIUM"
+  },
+  {
+   "id": 18,
+   "name": "ICECREAM BODY LARGE"
+  },
+  {
+   "id": 19,
+   "name": "FREEZER 2.3 METER"
+  },
+  {
+   "id": 20,
+   "name": "FREEZER MEDIUM"
+  },
+  {
+   "id": 21,
+   "name": "FREEZER LARGE"
+  },
+  {
+   "id": 24,
+   "name": "EXPLOSIVE 4.9 AND UP"
+  },
+  {
+   "id": 25,
+   "name": "CHILLER 2.3 METER"
+  },
+  {
+   "id": 26,
+   "name": "CHILLER MEDIUM"
+  },
+  {
+   "id": 27,
+   "name": "CHILLER LARGE"
+  },
+  {
+   "id": 34,
+   "name": "EXPLOSIVE UP TO 2.7"
+  },
+  {
+   "id": 36,
+   "name": "MEAT HANGER SMALL-MEDIUM"
+  },
+  {
+   "id": 37,
+   "name": "EXPLOSIVE 2.7 TO 4.8"
+  }
+ ],
+ "materials": [
+  {
+   "id": 953,
+   "name": "9MM PF PLYWOOD",
+   "category_id": 1,
+   "unit_of_measure": "m2",
+   "price_per_unit": 112.75,
+   "material_code": null,
+   "sap_code": null,
+   "size": null,
+   "manufacture_sub_category": null,
+   "last_updated": null,
+   "is_active": true
+  },
+  {
+   "id": 965,
+   "name": "12MM PF PLYWOOD",
+   "category_id": 1,
+   "unit_of_measure": "metre",
+   "price_per_unit": 336.0,
+   "material_code": null,
+   "sap_code": null,
+   "size": null,
+   "manufacture_sub_category": null,
+   "last_updated": null,
+   "is_active": true
+  },
+  {
+   "id": 831,
+   "name": "4mm ply laminated internal kick plates",
+   "category_id": 1,
+   "unit_of_measure": "Meter",
+   "price_per_unit": 410.0,
+   "material_code": null,
+   "sap_code": null,
+   "size": null,
+   "manufacture_sub_category": null,
+   "last_updated": null,
+   "is_active": true
+  },
+  {
+   "id": 970,
+   "name": "18MM FINN PLYWWOD",
+   "category_id": 1,
+   "unit_of_measure": "each",
+   "price_per_unit": 0.0,
+   "material_code": null,
+   "sap_code": null,
+   "size": null,
+   "manufacture_sub_category": null,
+   "last_updated": null,
+   "is_active": true
+  }
+ ],
+ "lines": [
+  {
+   "id": 3638,
+   "trailer_type_id": 19,
+   "material_id": 953,
+   "body_option_linked_id": null,
+   "bom_section": "FLOOR",
+   "bom_section_id": 1,
+   "sort_order": 1,
+   "formula_expression": "(length+{Waste})*(width+{Waste})",
+   "waste_percentage": 0.0,
+   "unit_price_override": null,
+   "price_updated_at": null,
+   "is_body_option": false,
+   "body_option_default": false,
+   "body_option_group": null,
+   "selection_mode": "always",
+   "selection_group": null,
+   "bom_conditions": null,
+   "calc2_default_excluded": false,
+   "body": "FREEZER 2.3 METER",
+   "body_active": true
+  },
+  {
+   "id": 6327,
+   "trailer_type_id": 16,
+   "material_id": 965,
+   "body_option_linked_id": null,
+   "bom_section": "FLOOR",
+   "bom_section_id": 1,
+   "sort_order": 1,
+   "formula_expression": "((length+{Waste})*(width+{Waste}))/2.98",
+   "waste_percentage": 0.0,
+   "unit_price_override": null,
+   "price_updated_at": null,
+   "is_body_option": false,
+   "body_option_default": false,
+   "body_option_group": null,
+   "selection_mode": "always",
+   "selection_group": null,
+   "bom_conditions": null,
+   "calc2_default_excluded": false,
+   "body": "ICECREAM BODY SMALL",
+   "body_active": true
+  },
+  {
+   "id": 10601,
+   "trailer_type_id": 34,
+   "material_id": 831,
+   "body_option_linked_id": null,
+   "bom_section": "OPTIONAL EXTRAS",
+   "bom_section_id": 1,
+   "sort_order": 1,
+   "formula_expression": "1",
+   "waste_percentage": 0.0,
+   "unit_price_override": null,
+   "price_updated_at": null,
+   "is_body_option": false,
+   "body_option_default": false,
+   "body_option_group": null,
+   "selection_mode": "always",
+   "selection_group": null,
+   "bom_conditions": null,
+   "calc2_default_excluded": false,
+   "body": "EXPLOSIVE UP TO 2.7",
+   "body_active": true
+  },
+  {
+   "id": 7000,
+   "trailer_type_id": 50,
+   "material_id": 953,
+   "body_option_linked_id": null,
+   "bom_section": "FLOOR",
+   "bom_section_id": 1,
+   "sort_order": 1,
+   "formula_expression": "(length+{Waste})*(width+{Waste})",
+   "waste_percentage": 0.0,
+   "unit_price_override": null,
+   "price_updated_at": null,
+   "is_body_option": false,
+   "body_option_default": false,
+   "body_option_group": null,
+   "selection_mode": "always",
+   "selection_group": null,
+   "bom_conditions": null,
+   "calc2_default_excluded": false,
+   "body": "OTHER BODY",
+   "body_active": true
+  }
+ ],
+ "drafts": [
+  {
+   "trailer_type_id": 19,
+   "payload": "{\"nextId\": 3, \"rootIds\": [\"1\"], \"nodes\": {\"1\": {\"id\": \"1\", \"type\": \"folder\", \"label\": \"DOOR TYPE\", \"parentId\": null, \"childIds\": [], \"secret\": \"SIM-CANARY-DRAFT\"}}, \"itemRules\": {\"3638\": {\"mode\": \"include\", \"conditions\": [{\"option\": \"X\", \"equals\": \"Y\"}]}}}",
+   "updated_at": "2026-11-18 10:00:00"
+  }
+ ],
+ "price_history": [
+  {
+   "id": 1,
+   "material_id": 953,
+   "old_price": 100.0,
+   "new_price": 112.75,
+   "changed_date": "2026-11-18 10:00:00"
+  }
+ ],
+ "own_history": [],
+ "calculations": [
+  {
+   "id": 1,
+   "quote_number": "N1/11/2026",
+   "trailer_type_id": 19,
+   "status": "pending",
+   "created_at": "2026-11-20 09:00:00",
+   "approved_at": null,
+   "dimensions_json": "{\"length\": 2.3, \"width\": 1.8, \"height\": 1.6, \"customer\": \"SIM-CANARY-DIMS\"}",
+   "result_json": "{\"grand_total\": 100.0, \"selling_price\": 150.0, \"customer_name\": \"SIM-CANARY-NAME\", \"items\": [{\"bom_id\": 3638, \"category\": \"FLOOR\", \"material\": \"9MM PF PLYWOOD\", \"formula\": \"(length+{Waste})*(width+{Waste})\", \"quantity\": 4.5, \"unit_price\": 112.75, \"line_cost\": 507.38, \"notes\": \"SIM-CANARY-NOTE\"}]}"
+  },
+  {
+   "id": 2,
+   "quote_number": "N1/11/2026",
+   "trailer_type_id": 19,
+   "status": "pending",
+   "created_at": "2026-11-21 09:00:00",
+   "approved_at": null,
+   "dimensions_json": "{}",
+   "result_json": "{\"version\": 2, \"items\": []}"
+  },
+  {
+   "id": 3,
+   "quote_number": "A2/11/2026",
+   "trailer_type_id": 34,
+   "status": "planning",
+   "created_at": "2026-11-22 09:00:00",
+   "approved_at": "2026-11-23 09:00:00",
+   "dimensions_json": "{}",
+   "result_json": "{\"items\": [{\"bom_id\": -5, \"free_hand\": true, \"material\": \"plywood for SIM-CANARY-FREEHAND\"}]}"
+  }
+ ]
+}

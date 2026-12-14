@@ -228,7 +228,9 @@ def pdf(path: Path, plan, impact, prod, live, banner: str) -> None:
     if banner:
         story.append(Paragraph(f"<font color='#C00000'><b>{escape(banner)}</b></font>", body))
     story += [Paragraph("What each body costs, before and after", h2),
-              Paragraph("Cost before mark-up, for a new quote at one standard size, rear double doors, no extras ticked.", body),
+              Paragraph("Cost before mark-up, for a new quote at one standard size, rear double doors, no extras ticked. "
+                        "Freezer 2.3 m and Chiller 2.3 m are shown with question 1 answered yes; until then they cost what they "
+                        "cost today.", body),
               table([("Body", 48, 0), ("Size (m)", 34, 0), ("Floor now", 46, 0), ("New floor", 26, 0), ("Cost now R", 28, 1),
                      ("Cost new R", 28, 1), ("Change R", 24, 1), ("Change", 18, 1), ("Live quotes", 20, 1)],
                     [(nice(b["name"]), " x ".join(f"{v:g}" for v in b["size"]),

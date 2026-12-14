@@ -97,8 +97,7 @@ def _when(v):
 def unseed(conn, prod: dict) -> None:
     """Back to a plain snapshot: what an earlier run of this proof seeded or saved goes first."""
     from sqlalchemy import text
-    conn.execute(text("delete from calculations where trailer_type_id in (select id from trailer_types) and customer_id in "
-                      "(select id from customers where name like 'RT15 PROOF%')"))
+    conn.execute(text("delete from calculations where customer_id in (select id from customers where name like 'RT15 PROOF%')"))
     conn.execute(text("delete from customers where name like 'RT15 PROOF%'"))
     conn.execute(text("delete from configurator_drafts"))
     conn.execute(text("delete from bom_override_history"))

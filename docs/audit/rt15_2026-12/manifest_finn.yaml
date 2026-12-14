@@ -1,0 +1,391 @@
+# RT15: the FINN / Birch plywood changeover. WRITTEN BY ops/prod-rt15/changelist/manifest.py: do not edit.
+# From the prod read of 2026-12-14T14:57:17+02:00 and Burt's answers: none yet (today's prices held).
+# Tool: backend/tools/audit_pricing_corrections.py (dry-run by default; --apply; --revert <journal>).
+note: "RT15 FINN plywood changeover, December 2026"
+materials:
+  - finding: "M FINN records"
+    action: "create"
+    used_by: [5902, 6210]
+    new: {"name": "4MM FINN PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 164.42, "category_id": 18, "manufacture_sub_category": "PLYWOODS + TIMBER"}
+  - finding: "M FINN records"
+    action: "update"
+    material_id: 1015
+    used_by: [3638, 3761]
+    current: {"name": "9 MM FINN PLYWOOD", "unit_of_measure": "each", "price_per_unit": 223.15, "is_active": true}
+    new: {"name": "9MM FINN PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 296.29}
+  - finding: "M FINN records"
+    action: "update"
+    material_id: 933
+    used_by: [2483, 3247, 5249, 6232, 6327]
+    current: {"name": "12 MM FINN PLYWOOD", "unit_of_measure": "each", "price_per_unit": 267.7852348993289, "is_active": true}
+    new: {"name": "12MM FINN PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 306.17}
+  - finding: "M FINN records"
+    action: "update"
+    material_id: 337
+    used_by: [4013, 5374, 5653, 5924, 6410]
+    current: {"name": "18 MM FINN PLYWOOD", "unit_of_measure": "each", "price_per_unit": 375.83892617449663, "is_active": true}
+    new: {"name": "18MM FINN PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 402.61}
+  - finding: "M FINN records"
+    action: "update"
+    material_id: 1016
+    used_by: [2630, 3387, 11227]
+    current: {"name": "21 MM FINN PLYWOOD", "unit_of_measure": "each", "price_per_unit": 375.84, "is_active": true}
+    new: {"name": "21MM FINN PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 487.1}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 888
+    current: {"name": "6MM PF PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 86.58, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 897
+    current: {"name": "9MM BIRCH PLYWOOD", "unit_of_measure": "metre", "price_per_unit": 316.78, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 931
+    current: {"name": "4MM PF PLYWOOD", "unit_of_measure": "each", "price_per_unit": 171.14093959731542, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 953
+    current: {"name": "9MM PF PLYWOOD", "unit_of_measure": "metre", "price_per_unit": 112.75167785234899, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 956
+    current: {"name": "12MM PF PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 267.79, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 957
+    current: {"name": "18 MM PF PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 375.83892617449663, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 958
+    current: {"name": "9MM PF PLYWOOD", "unit_of_measure": "metre", "price_per_unit": 358.4, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 959
+    current: {"name": "18MM PF PLYWOOD", "unit_of_measure": "each", "price_per_unit": 358.4, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 960
+    current: {"name": "18 MM PF PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 358.4, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 961
+    current: {"name": "12MM PF PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 267.7852348993289, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 963
+    current: {"name": "12MM PF PLYWOOD", "unit_of_measure": "metre", "price_per_unit": 665.0, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 964
+    current: {"name": "18 MM PF PLYWOOD", "unit_of_measure": "metre", "price_per_unit": 798.0, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 965
+    current: {"name": "12MM PF PLYWOOD", "unit_of_measure": "metre", "price_per_unit": 336.0, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 1013
+    current: {"name": "6MM BIRCH PLYWOOD", "unit_of_measure": "metre", "price_per_unit": 171.14, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 322
+    current: {"name": "18MM BIRCH PLY", "unit_of_measure": "each", "price_per_unit": 468.121, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 898
+    current: {"name": "12MM BIRCH PLYWOOD", "unit_of_measure": "metre", "price_per_unit": 354.03, "is_active": true}
+  - finding: "N leftover records"
+    action: "retire"
+    material_id: 1017
+    current: {"name": "18 MM FINN PLYWOOD_copy_copy", "unit_of_measure": "each", "price_per_unit": 375.83892617449663, "is_active": true}
+changes:
+  - finding: "F floors"
+    body_id: 19
+    body: "FREEZER 2.3 METER"
+    section: "FLOOR"
+    bom_id: 3638
+    line: "9 MM FINN PLYWOOD"
+    field: "unit_price_override"
+    current: null
+    new: 223.15
+  - finding: "F floors"
+    body_id: 20
+    body: "FREEZER MEDIUM"
+    section: "FLOOR"
+    bom_id: 2483
+    line: "12MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 956, "name": "12MM PF PLYWOOD"}
+    new: {"id": 933, "name": "12MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 21
+    body: "FREEZER LARGE"
+    section: "FLOOR"
+    bom_id: 2630
+    line: "18 MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 957, "name": "18 MM PF PLYWOOD"}
+    new: {"id": 1016, "name": "21MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 25
+    body: "CHILLER 2.3 METER"
+    section: "FLOOR"
+    bom_id: 3761
+    line: "9MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 953, "name": "9MM PF PLYWOOD"}
+    new: {"id": 1015, "name": "9MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 25
+    body: "CHILLER 2.3 METER"
+    section: "FLOOR"
+    bom_id: 3761
+    line: "9MM PF PLYWOOD"
+    field: "unit_price_override"
+    current: null
+    new: 112.75167785234899
+  - finding: "F floors"
+    body_id: 26
+    body: "CHILLER MEDIUM"
+    section: "FLOOR"
+    bom_id: 3247
+    line: "12MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 961, "name": "12MM PF PLYWOOD"}
+    new: {"id": 933, "name": "12MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 27
+    body: "CHILLER LARGE"
+    section: "FLOOR"
+    bom_id: 3387
+    line: "18 MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 957, "name": "18 MM PF PLYWOOD"}
+    new: {"id": 1016, "name": "21MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 16
+    body: "ICECREAM BODY SMALL"
+    section: "FLOOR"
+    bom_id: 6327
+    line: "12MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 965, "name": "12MM PF PLYWOOD"}
+    new: {"id": 933, "name": "12MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 16
+    body: "ICECREAM BODY SMALL"
+    section: "FLOOR"
+    bom_id: 6327
+    line: "12MM PF PLYWOOD"
+    field: "formula_expression"
+    current: "((length+{Waste})*(width+{Waste}))/2.98"
+    new: "(length+{Waste})*(width+{Waste})"
+  - finding: "F floors"
+    body_id: 17
+    body: "ICECREAM BODY MEDIUM"
+    section: "FLOOR"
+    bom_id: 5653
+    line: "12MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 963, "name": "12MM PF PLYWOOD"}
+    new: {"id": 337, "name": "18MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 17
+    body: "ICECREAM BODY MEDIUM"
+    section: "FLOOR"
+    bom_id: 5653
+    line: "12MM PF PLYWOOD"
+    field: "formula_expression"
+    current: "((length+{Waste})*(width+{Waste}))/2.98"
+    new: "(length+{Waste})*(width+{Waste})"
+  - finding: "F floors"
+    body_id: 17
+    body: "ICECREAM BODY MEDIUM"
+    section: "FLOOR"
+    bom_id: 5653
+    line: "12MM PF PLYWOOD"
+    field: "bom_conditions"
+    current: [{"option": "12MM PF PLYWOOD", "equals": "Y"}]
+    new: null
+  - finding: "F floors"
+    body_id: 18
+    body: "ICECREAM BODY LARGE"
+    section: "FLOOR"
+    bom_id: 5374
+    line: "18 MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 964, "name": "18 MM PF PLYWOOD"}
+    new: {"id": 337, "name": "18MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 18
+    body: "ICECREAM BODY LARGE"
+    section: "FLOOR"
+    bom_id: 5374
+    line: "18 MM PF PLYWOOD"
+    field: "formula_expression"
+    current: "((length+{Waste})*(width+{Waste}))/2.98"
+    new: "(length+{Waste})*(width+{Waste})"
+  - finding: "S meat sides"
+    body_id: 36
+    body: "MEAT HANGER SMALL-MEDIUM"
+    section: "SIDES"
+    bom_id: 6210
+    line: "4MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 931, "name": "4MM PF PLYWOOD"}
+    new: {"id": null, "name": "4MM FINN PLYWOOD"}
+  - finding: "S meat sides"
+    body_id: 12
+    body: "MEAT HANGER LARGE"
+    section: "SIDES"
+    bom_id: 5902
+    line: "6MM BIRCH PLYWOOD"
+    field: "material_id"
+    current: {"id": 1013, "name": "6MM BIRCH PLYWOOD"}
+    new: {"id": null, "name": "4MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 34
+    body: "EXPLOSIVE UP TO 2.7"
+    section: "FLOOR"
+    bom_id: 5249
+    line: "9MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 958, "name": "9MM PF PLYWOOD"}
+    new: {"id": 933, "name": "12MM FINN PLYWOOD"}
+  - finding: "F floors"
+    body_id: 34
+    body: "EXPLOSIVE UP TO 2.7"
+    section: "FLOOR"
+    bom_id: 5249
+    line: "9MM PF PLYWOOD"
+    field: "unit_price_override"
+    current: null
+    new: 358.4
+  - finding: "F floors"
+    body_id: 37
+    body: "EXPLOSIVE 2.7 TO 4.8"
+    section: "FLOOR"
+    bom_id: 6410
+    line: "18MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 959, "name": "18MM PF PLYWOOD"}
+    new: {"id": 337, "name": "18MM FINN PLYWOOD"}
+  - finding: "D explosive rear doors"
+    body_id: 37
+    body: "EXPLOSIVE 2.7 TO 4.8"
+    section: "DRD"
+    bom_id: 6373
+    line: "6MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 888, "name": "6MM PF PLYWOOD"}
+    new: {"id": 938, "name": "4MM PF PLYWOOD"}
+  - finding: "F floors"
+    body_id: 24
+    body: "EXPLOSIVE 4.9 AND UP"
+    section: "FLOOR"
+    bom_id: 4013
+    line: "18 MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 960, "name": "18 MM PF PLYWOOD"}
+    new: {"id": 337, "name": "18MM FINN PLYWOOD"}
+  - finding: "D explosive rear doors"
+    body_id: 24
+    body: "EXPLOSIVE 4.9 AND UP"
+    section: "DRD"
+    bom_id: 3976
+    line: "6MM PF PLYWOOD"
+    field: "material_id"
+    current: {"id": 888, "name": "6MM PF PLYWOOD"}
+    new: {"id": 938, "name": "4MM PF PLYWOOD"}
+remove:
+  - finding: "F floors"
+    body_id: 17
+    body: "ICECREAM BODY MEDIUM"
+    section: "FLOOR"
+    bom_id: 11203
+    line: "9MM BIRCH PLYWOOD"
+    current: {"material_id": 897, "formula_expression": "((length+{Waste})*(width+{Waste}))/2.98", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": [{"option": "9MM BIRCH PLYWOOD", "equals": "Y"}], "sort_order": 100000, "is_body_option": false}
+  - finding: "F floors"
+    body_id: 17
+    body: "ICECREAM BODY MEDIUM"
+    section: "FLOOR"
+    bom_id: 11207
+    line: "12MM FINN PLY FLOOR"
+    current: {"material_id": 903, "formula_expression": "((length+{Waste})*(width+{Waste}))/2.98", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": [{"option": "12MM FINN PLYWOOD", "equals": "Y"}], "sort_order": 100001, "is_body_option": false}
+  - finding: "K laminated kick plates"
+    body_id: 34
+    body: "EXPLOSIVE UP TO 2.7"
+    section: "OPTIONAL EXTRAS"
+    bom_id: 10601
+    line: "4mm ply laminated internal kick plates"
+    current: {"material_id": 831, "formula_expression": "1", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null, "sort_order": 99999, "is_body_option": false}
+  - finding: "K laminated kick plates"
+    body_id: 37
+    body: "EXPLOSIVE 2.7 TO 4.8"
+    section: "OPTIONAL EXTRAS"
+    bom_id: 10869
+    line: "4mm ply laminated internal kick plates"
+    current: {"material_id": 831, "formula_expression": "1", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null, "sort_order": 99999, "is_body_option": false}
+  - finding: "K laminated kick plates"
+    body_id: 24
+    body: "EXPLOSIVE 4.9 AND UP"
+    section: "OPTIONAL EXTRAS"
+    bom_id: 10065
+    line: "4mm ply laminated internal kick plates"
+    current: {"material_id": 831, "formula_expression": "1", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null, "sort_order": 99999, "is_body_option": false}
+draft_edits:
+  - finding: "R radio choices"
+    body_id: 12
+    body: "MEAT HANGER LARGE"
+    current_sha256: "3c4024202a253f267f7626944d2445cd210b5a52c57bf73c06dbbea8572f919d"
+    new_sha256: "2bc16e8491630c93cea3f011e23f492b7c691ef226a250d45d12977fcff4c27e"
+    flag_values: {"21": [1, 0], "node-44": [0, 1]}
+  - finding: "R radio choices"
+    body_id: 17
+    body: "ICECREAM BODY MEDIUM"
+    current_sha256: "4fc65e79b2b38420c399af409b6ded64a6c35c239175567eff40b271ac6b1be2"
+    new_sha256: "b14e6b801944e24872dae3616bacb575c2960a998ccfb8bf28c47efe142a67bd"
+    remove_nodes: ["node-37", "node-38", "node-50"]
+    remove_rules: ["5653", "11203", "11207"]
+unchanged:
+  - bom_id: 3638
+    values: {"material_id": 1015, "formula_expression": "(length+{Waste})*(width+{Waste})", "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 2483
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 2630
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 3761
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 3247
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 3387
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 6327
+    values: {"unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 5653
+    values: {"unit_price_override": null, "waste_percentage": 0.0}
+  - bom_id: 5374
+    values: {"unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 6232
+    values: {"material_id": 933, "formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": [{"option": "12MM FINN PLYWWOD", "equals": "Y"}]}
+  - bom_id: 6210
+    values: {"formula_expression": "(length+{Waste})*(height-{ROOF EPS}-{ROOF PU}-{FLOOR EPS}+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 5924
+    values: {"material_id": 337, "formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": [{"option": "18MM FINN PLYWWOD", "equals": "Y", "option_id": 5989}]}
+  - bom_id: 11227
+    values: {"material_id": 1016, "formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": [{"option": "21MM FINN PLYWOOD", "equals": "Y"}]}
+  - bom_id: 5902
+    values: {"formula_expression": "(length+{Waste})*(height-{ROOF EPS}-{ROOF PU}-{FLOOR EPS}+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 5249
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 6410
+    values: {"formula_expression": "(length+{Waste})*2.5", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 6373
+    values: {"formula_expression": "(width-{SRD EPS}-{SRD PU}-{SIDES EPS}-{SIDES PU}+{Waste})*(height-{ROOF EPS}-{ROOF PU}+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 4013
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - bom_id: 3976
+    values: {"formula_expression": "(width-{SRD EPS}-{SRD PU}-{SIDES EPS}-{SIDES PU}+{Waste})*(height-{ROOF EPS}-{ROOF PU}+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
+  - material_id: 938
+    values: {"name": "4MM PF PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 86.57718120805369, "is_active": true}

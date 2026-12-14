@@ -61,8 +61,8 @@ def goldens() -> dict:
     return out
 
 
-def cost_all(conn, plan: dict, drafts: dict, golden: dict) -> dict:
-    from sqlalchemy.orm import Session
+def opening_probe(session, drafts: dict):
+    """The audit's probe, opening each body on the choices its settings draft makes (as the costing page does)."""
     from tools.costing_audit.mes_probe import MesProbe
 
     class Probe(MesProbe):
@@ -84,9 +84,13 @@ def cost_all(conn, plan: dict, drafts: dict, golden: dict) -> dict:
                     if sel is not None:
                         payload["flag_overrides"].setdefault(n["label"], sel)
             return payload, unmatched, notes
+    return Probe(session=session)
 
+
+def cost_all(conn, plan: dict, drafts: dict, golden: dict) -> dict:
+    from sqlalchemy.orm import Session
     with Session(bind=conn, join_transaction_mode="create_savepoint") as s:
-        probe, out = Probe(session=s), {}
+        probe, out = opening_probe(s, drafts), {}
         for b in plan["bodies"]:
             for door in ("drd", "srd"):
                 out[(b["id"], door)] = probe.cost(scenario(b["id"], door, golden, probe))

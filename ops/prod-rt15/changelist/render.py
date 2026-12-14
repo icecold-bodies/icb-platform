@@ -63,6 +63,37 @@ def sign_rows(plan) -> list[dict]:
     return out
 
 
+def questions(plan, impact, prod) -> list[tuple[str, str, str]]:
+    """Burt's five (RT15_RULING_1): what it is about, the question, what happens until he answers. Figures from the rows."""
+    from plan import EXPLOSIVE, FINN, MEAT
+    ch = {(r["kind"], r["body_id"]): r for r in plan["changes"]}
+    now = lambda kind, b: ch[(kind, b)]["now"]["per_m2"]  # noqa: E731
+    area = {b["id"]: b["drd"]["floor_m2"] for b in impact}
+    doors = [b for b in EXPLOSIVE if ("explosive rear doors", b) in ch]
+    low = next(float(m["price_per_unit"]) for m in prod["materials"] if m["id"] == 943)      # 4 mm PF on the other lines
+    pf = {r["body_id"]: r["now"]["per_m2"] for r in plan["same"] if r["section"] == "FLOOR" and r["body_id"] in MEAT}
+    manni = next(ln for ln in prod["lines"] if ln["id"] == 298)
+    out = [("Freezer 2.3 m and Chiller 2.3 m: floor",
+            f"Correct both 9 mm floors to the list price, R {FINN[9]:.2f} per m²? Today the Freezer is R {now('floor', 19):.2f} "
+            f"and the Chiller R {now('floor', 25):.2f}.", "Today's prices stay"),
+           ("Explosive up to 2.7: floor",
+            f"May the 12 mm FINN floor come down to the list price, R {FINN[12]:.2f} per m²? Today the 9 mm floor is "
+            f"R {now('floor', 34):.2f}. Worth about R {area[34] * (now('floor', 34) - FINN[12]):.0f} on a 2.3 m body.",
+            f"R {now('floor', 34):.2f} stays"),
+           ("Explosive 2.7 to 4.8, and 4.9 and up: rear double doors",
+            f"May the 4 mm PF come down to R {low:.2f} per m², the price on the other bodies? Today it is "
+            f"R {now('explosive rear doors', doors[0]):.2f}. Worth about R 90 to R 100 a body.",
+            f"R {now('explosive rear doors', doors[0]):.2f} stays"),
+           ("Meat Hanger Large and Small-Med: floor",
+            f"Stop offering the cheaper PF floor, so that only FINN can be quoted? PF is R {pf[12]:.2f} (Large) and "
+            f"R {pf[36]:.2f} (Small-Med) per m². On a 6.5 m Large, PF is about R {area[12] * (FINN[21] - pf[12]):,.0f} cheaper "
+            "than 21 mm FINN.", "PF stays on offer"),
+           ("Manni Rigids CB: floor",
+            f"Include this body in the FINN change? It has an 18 mm FINN floor at R {manni['unit_price_override']:.2f} per m² and "
+            "is not on this list. If yes, which thickness?", "Left out, unchanged")]
+    return [tuple(re.sub(r"\bR (?=\d)", "R\u00a0", t) for t in q) for q in out]      # an amount never splits over two lines
+
+
 def workbook(path: Path, plan, impact, prod, live, banner: str) -> None:
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -118,6 +149,9 @@ def workbook(path: Path, plan, impact, prod, live, banner: str) -> None:
           [(nice(b["name"]), " x ".join(f"{v:g}" for v in b["size"]), f"{b['floor_mm']} mm", b["drd"]["floor_m2"],
             b["drd"]["before"], b["drd"]["after"], b["drd"]["move"], b["drd"]["move"] / b["drd"]["before"],
             b["srd"]["move"]) for b in impact])
+    sheet("Questions", ["Five questions to answer", "Until a question is answered, the last column is what happens."],
+          [("No.", 6, None), ("About", 34, None), ("Question", 90, None), ("Yes / No", 12, None), ("Until answered", 26, None)],
+          [(i, about, q, "", until) for i, (about, q, until) in enumerate(questions(plan, impact, prod), 1)])
     from plan import FINN, FINN_SHEET, SHEET_M2
     sheet("FINN price list", ["The FINN / Birch prices used", f"One board is 2440 x 1220 mm = {SHEET_M2:.4f} m²."],
           [("Thickness", 12, None), ("R per board", 14, money), ("R per m²", 14, money)],
@@ -190,7 +224,7 @@ def pdf(path: Path, plan, impact, prod, live, banner: str) -> None:
     today.update({m["body_id"]: m["board_today"] for m in plan["radio"] if m["what"] == "default moves"})
     story = [Paragraph("FINN / Birch plywood on all bodies: the price change list", h1),
              Paragraph(f"Prices read from the live system on {day(prod)}. Nothing has been changed yet: this list "
-                       "is signed first. Saved costings keep their prices.", body)]
+                       "is signed first. Saved costings keep their prices. Lines shaded on page 2 belong to questions 1 to 3.", body)]
     if banner:
         story.append(Paragraph(f"<font color='#C00000'><b>{escape(banner)}</b></font>", body))
     story += [Paragraph("What each body costs, before and after", h2),
@@ -202,12 +236,10 @@ def pdf(path: Path, plan, impact, prod, live, banner: str) -> None:
                       f"{b['floor_mm']} mm FINN", rand(b["drd"]["before"]), rand(b["drd"]["after"]),
                       rand(b["drd"]["move"], True), f"{100 * b['drd']['move'] / b['drd']['before']:+.1f}%",
                       len(live.get(b["id"], []))) for b in impact])]
-    ask = [r for r in rows if r["flag"]]
-    if ask:
-        story += [Paragraph("To decide", h2), table(
-            [("Body", 48, 0), ("Part", 36, 0), ("Question", 150, 0), ("Yes / No", 38, 0)],
-            [(r["body"], r["part"], r["flag"], "") for r in ask])]
-    story += [Spacer(1, 14), Paragraph("Approved by: ______________________________ &nbsp;&nbsp;&nbsp; "
+    story += [Paragraph("Five questions to answer", h2), table(
+        [("", 7, 0), ("About", 50, 0), ("Question", 147, 0), ("Yes / No", 28, 0), ("Until answered", 40, 0)],
+        [(i, about, q, "", until) for i, (about, q, until) in enumerate(questions(plan, impact, prod), 1)])]
+    story += [Spacer(1, 12), Paragraph("Approved by: ______________________________ &nbsp;&nbsp;&nbsp; "
                                        "Date: ____________________", body),
               PageBreak(), Paragraph("Every line that changes", h2),
               table([("Body", 42, 0), ("Part", 34, 0), ("Board now", 44, 0), ("Now R", 17, 1), ("per", 13, 0),

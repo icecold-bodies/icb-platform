@@ -9,6 +9,9 @@ The targets are the dispatch's (RT15, 14 Dec 2026), word for word; the rules are
   * the FINN list price per m2; never below the line's current prod price, except the meat sides' intended 6 -> 4 mm;
   * one material per thickness, "<n>MM FINN PLYWOOD", m2; a line is read by its FORMULA, never by the unit field;
   * Michael's radio choices are his: a line that is only a choice (not the default) keeps its place in the radio.
+
+Burt's five questions (RT15_RULING_1) are the `answers`: AS_SENT is the list he signs (question 1 shown at the list
+price, the rest as today); HOLD is what is applied for a question he has not answered: today's price stays.
 """
 from __future__ import annotations
 
@@ -20,6 +23,10 @@ FINN = {4: 164.42, 9: 296.29, 12: 306.17, 18: 402.61, 21: 487.10}         # R/m2
 FINN_SHEET = {4: 489.45, 9: 882.00, 12: 911.40, 18: 1198.50, 21: 1450.00}  # R per sheet
 FLOOR = {19: 9, 20: 12, 21: 21, 25: 9, 26: 12, 27: 21, 16: 12, 17: 18, 18: 18, 12: 21, 36: 12, 34: 12, 37: 18, 24: 18}
 MEAT, EXPLOSIVE, ICE_MEDIUM = (12, 36), (34, 37, 24), 17
+MANNI_CB, MANNI_FLOOR = 3, 298
+AS_SENT = {"q1_correct_2_3m_floors": True, "q2_explosive_floor_down": False, "q3_explosive_doors_down": False,
+           "q4_remove_meat_pf_floor": False, "q5_manni_rigids_cb_mm": None}
+HOLD = {**AS_SENT, "q1_correct_2_3m_floors": False}
 ORDER = [19, 20, 21, 25, 26, 27, 16, 17, 18, 36, 12, 34, 37, 24]
 PER_SHEET = re.compile(r"/\s*2\.9\d*\s*$")
 
@@ -98,11 +105,26 @@ def was_on(line: dict, mats: dict) -> str:
     return f"{thickness(mats[line['material_id']]['name']):g} mm is the default"
 
 
-def build(prod: dict) -> dict:
+def settle(answers: dict | None) -> dict:
+    """Burt's answers over HOLD: an unanswered question (null) holds today's price; an unknown one is refused."""
+    given = {k: v for k, v in (answers or {}).items() if v is not None}
+    if set(given) - set(HOLD):
+        stop(f"unknown question(s) {sorted(set(given) - set(HOLD))}")
+    for k, v in given.items():
+        if not (v in FINN and not isinstance(v, bool) if k.startswith("q5") else isinstance(v, bool)):
+            stop(f"{k}: {v!r} is not an answer ({'a thickness of ' + str(sorted(FINN)) if k.startswith('q5') else 'true / false'})")
+    return {**HOLD, **given}
+
+
+def build(prod: dict, answers: dict | None = None) -> dict:
+    ask = AS_SENT if answers is None else settle(answers)
+    manni = ask["q5_manni_rigids_cb_mm"]
+    targets = {**FLOOR, **({MANNI_CB: manni} if manni else {})}
     mats = {m["id"]: m for m in prod["materials"]}
     drafts = {d["trailer_type_id"]: Draft(d["draft"]) for d in prod["drafts"]}
     names = {ln["trailer_type_id"]: ln["body"] for ln in prod["lines"]}
-    ours = [ln for ln in prod["lines"] if ln["trailer_type_id"] in FLOOR and not ln["is_body_option"]]
+    ours = [ln for ln in prod["lines"] if not ln["is_body_option"]
+            and (ln["trailer_type_id"] in FLOOR or (manni and ln["id"] == MANNI_FLOOR))]
     masters = [ln for ln in prod["lines"] if ln["is_body_option"]]
     changes, same, flags, radio = [], [], [], []
 
@@ -119,13 +141,16 @@ def build(prod: dict) -> dict:
                         "per_m2": price(ln) / (2.98 if sheet else 1), "formula": ln["formula_expression"],
                         "thickness": thickness(m["name"]), "conditions": conditions(ln)}}
 
-    def switch(ln, mm: int, kind: str, *, may_fall: bool = False, note: str = "", flag: str = ""):
+    def switch(ln, mm: int, kind: str, *, may_fall: bool = False, hold: bool = False, note: str = "", flag: str = ""):
         r = row(ln)
         now, listed = r["now"], FINN[mm]
         new = {"material": f"{mm}MM FINN PLYWOOD", "thickness": mm, "price": listed, "own_price": None,
                "formula": per_m2_formula(now["formula"]) if now["basis"] == "per sheet" else now["formula"]}
-        if listed < cents(now["per_m2"]) and not may_fall:
-            new["price"] = new["own_price"] = cents(now["per_m2"])
+        if hold:                                              # not answered: today's price, to the last digit
+            new["price"] = new["own_price"] = now["per_m2"]
+            flag, note = "", "; ".join(filter(None, [note, "today's price held until question 1 is answered"]))
+        elif listed < cents(now["per_m2"]) and not may_fall:
+            new["price"] = new["own_price"] = now["per_m2"]
             flag = (f"Today's R {now['per_m2']:.2f} is kept: it is above the {mm} mm list price. May it come down to the "
                     f"list's R {listed:.2f}?" + (f" {flag}" if flag else ""))
         r.update(kind=kind, new=new, delta=cents(new["price"] - now["per_m2"]), note=note, flag=flag)
@@ -133,7 +158,7 @@ def build(prod: dict) -> dict:
         return r
 
     # ── the floors ────────────────────────────────────────────────────────────
-    for body, mm in FLOOR.items():
+    for body, mm in targets.items():
         floors = [ln for ln in ours if ln["trailer_type_id"] == body and ln["bom_section"] == "FLOOR"
                   and re.search(r"ply|pheno", mats[ln["material_id"]]["name"], re.I)]
         if not floors:
@@ -166,7 +191,8 @@ def build(prod: dict) -> dict:
         if body in (19, 25):
             flag = (f"Correct this floor from R {r['now']['per_m2']:.2f} to R {FINN[mm]:.2f} per m²? Today's price is "
                     f"{100 * r['now']['per_m2'] / FINN[mm]:.0f}% of the {mm} mm list price.")
-        ch = switch(keep, mm, "floor", note="; ".join(bits), flag=flag)
+        ch = switch(keep, mm, "floor", note="; ".join(bits), flag=flag, hold=body in (19, 25) and not ask["q1_correct_2_3m_floors"],
+                    may_fall=body == EXPLOSIVE[0] and ask["q2_explosive_floor_down"])
         if body == ICE_MEDIUM:
             for ln in rest:
                 x = row(ln)
@@ -186,6 +212,12 @@ def build(prod: dict) -> dict:
                 t = x["now"]["thickness"]
                 if is_finn(name) and t in FINN:
                     switch(ln, int(t), "floor choice", note=f"stays on offer as a choice, at the {t:g} mm list price")
+                elif body in MEAT and ask["q4_remove_meat_pf_floor"]:
+                    x.update(kind="floor choice removed", new=None, delta=None, flag="", note="FINN only on this body")
+                    changes.append(x)
+                    gone = d.flag(conditions(ln)[0])
+                    radio.append({"body_id": body, "body": ln["body"], "what": "choices removed", "nodes": [gone["id"]],
+                                  "labels": [gone["label"]], "folder": d.emptied([gone])})
                 else:
                     x["why"] = "A choice in the floor radio (Michael's): left as it is."
                     same.append(x)
@@ -204,25 +236,26 @@ def build(prod: dict) -> dict:
                      note="the metal kick plates stay")
             changes.append(r)
         elif body in EXPLOSIVE and section == "DRD" and ply and thickness(name) == 6:
-            changes.append(_door(row(ln), mats, masters, ours))
+            changes.append(_door(row(ln), mats, masters, ours, down=ask["q3_explosive_doors_down"]))
         elif section != "FLOOR" and ply and "kick" not in name.lower():
             r = row(ln)
             r["why"] = ("Already 4 mm PF: nothing to do." if body in EXPLOSIVE and section == "DRD" else
                         "Walls, roofs and other doors are not in the change: PF stays (Michael, 14 Dec).")
             same.append(r)
 
-    plan = {"bodies": [{"id": b, "name": names[b], "floor_mm": FLOOR[b]} for b in ORDER],
-            "changes": sorted(changes, key=lambda r: (ORDER.index(r["body_id"]), r["section"] != "FLOOR", r["bom_id"])),
-            "same": sorted(same, key=lambda r: (ORDER.index(r["body_id"]), r["section"], r["bom_id"])), "flags": flags,
+    order = ORDER + ([MANNI_CB] if manni else [])
+    plan = {"answers": ask, "bodies": [{"id": b, "name": names[b], "floor_mm": targets[b]} for b in order],
+            "changes": sorted(changes, key=lambda r: (order.index(r["body_id"]), r["section"] != "FLOOR", r["bom_id"])),
+            "same": sorted(same, key=lambda r: (order.index(r["body_id"]), r["section"], r["bom_id"])), "flags": flags,
             "radio": radio}
     plan["materials"] = _materials(plan, prod, mats)
-    _check(plan)
+    _check(plan, targets)
     return plan
 
 
-def _door(r: dict, mats: dict, masters: list[dict], ours: list[dict]) -> dict:
+def _door(r: dict, mats: dict, masters: list[dict], ours: list[dict], *, down: bool) -> dict:
     """An explosive rear door: 6 mm -> 4 mm, still PF: the 4 mm PF record this body already uses (its single door, its
-    walls), at today's price."""
+    walls), at today's price; `down` (question 3 answered yes): the record the other bodies' 4 mm PF lines are on."""
     now = r["now"]
     option_mats = {m["material_id"] for m in masters}
     pf4 = [m for m in mats.values() if thickness(m["name"]) == 4 and m["is_active"] and m["id"] not in option_mats
@@ -233,6 +266,13 @@ def _door(r: dict, mats: dict, masters: list[dict], ours: list[dict]) -> dict:
     best = min(pf4, key=lambda m: (m["id"] not in here, abs(float(m["price_per_unit"] or 0) - now["per_m2"]), m["id"]))
     in_use = {ln["material_id"] for ln in ours}
     low = min(float(m["price_per_unit"]) for m in pf4 if m["price_per_unit"] and m["id"] in in_use)
+    if down:
+        best = min((m for m in pf4 if m["id"] in in_use and cents(m["price_per_unit"] or 0) == cents(low)),
+                   key=lambda m: (m["unit_of_measure"] != "m²", m["id"]))
+        r.update(kind="explosive rear doors", delta=cents(low - now["per_m2"]), note="6 mm -> 4 mm, still PF", flag="",
+                 new={"material": best["name"], "material_id": best["id"], "thickness": 4, "price": float(best["price_per_unit"]),
+                      "own_price": None, "formula": now["formula"]})
+        return r
     own = None if cents(best["price_per_unit"]) == cents(now["per_m2"]) else cents(now["per_m2"])
     r.update(kind="explosive rear doors", delta=0.0, note="6 mm -> 4 mm, still PF",
              new={"material": best["name"], "material_id": best["id"], "thickness": 4, "price": cents(now["per_m2"]),
@@ -298,15 +338,19 @@ def _materials(plan: dict, prod: dict, mats: dict) -> dict:
     return {"create": create, "reuse": reuse, "retire": retire + idle, "kept": kept, "typos": typos}
 
 
-def _check(plan: dict) -> None:
+def _check(plan: dict, targets: dict) -> None:
+    ask = plan["answers"]
+    may_fall = {"meat sides"} | ({"explosive rear doors"} if ask["q3_explosive_doors_down"] else set())
     seen = [r["bom_id"] for r in plan["changes"]]
     if len(seen) != len(set(seen)):
         stop(f"a line is changed twice: {sorted(b for b in seen if seen.count(b) > 1)}")
     for r in plan["changes"]:
-        if r["new"] and r["kind"] != "meat sides" and r["new"]["price"] < cents(r["now"]["per_m2"]):
+        if r["kind"] == "floor" and r["body_id"] == EXPLOSIVE[0] and ask["q2_explosive_floor_down"]:
+            continue
+        if r["new"] and r["kind"] not in may_fall and r["new"]["price"] < cents(r["now"]["per_m2"]):
             stop(f"line {r['bom_id']} would fall from {r['now']['per_m2']} to {r['new']['price']}")
     floors = {r["body_id"]: r["new"]["thickness"] for r in plan["changes"] if r["kind"] == "floor"}
-    if floors != FLOOR:
+    if floors != targets:
         stop(f"the floors do not match the targets: {floors}")
     for kind, want in (("meat sides", set(MEAT)), ("kick plates removed", set(EXPLOSIVE))):
         got = {r["body_id"] for r in plan["changes"] if r["kind"] == kind}

@@ -1018,6 +1018,19 @@ def _apply_materials(conn, plan: Plan, journal: dict, batch: datetime) -> dict[s
     return created
 
 
+def hold_writers(conn) -> None:
+    """Keep everyone else from WRITING the tables the guards read until this transaction ends (reading goes on), so a
+    guard that passed is still true when the write happens. Waits up to 10 s for a save in progress."""
+    import sqlalchemy as sa
+    from sqlalchemy.exc import OperationalError
+    conn.execute(sa.text("SET LOCAL lock_timeout = '10s'"))
+    try:
+        conn.execute(sa.text("LOCK TABLE materials, bill_of_materials, configurator_drafts, bom_override_history "
+                             "IN SHARE ROW EXCLUSIVE MODE"))
+    except OperationalError:
+        raise GuardMismatch(["someone else is saving to the price or settings tables right now: try again in a minute"])
+
+
 def verify_applied(conn, changes: list[Change], extras: Extras) -> None:
     """Re-read everything inside the apply's own transaction: all of it at its new value, and each record used by
     exactly the lines the manifest lists. GuardMismatch -> the caller rolls back."""
@@ -1207,6 +1220,7 @@ def main(argv: list[str] | None = None) -> int:
                              f"this is {dbname!r}")
         with engine.connect() as conn:
             try:
+                hold_writers(conn)
                 res = revert_journal(conn, journal)
             except GuardMismatch as g:
                 conn.rollback()
@@ -1243,6 +1257,8 @@ def main(argv: list[str] | None = None) -> int:
                 print("  -", b)
             return 2
         try:
+            if a.apply:
+                hold_writers(conn)
             plan = build_plan(conn, changes, extras)
             build_draft_plan(conn, plan, load_drafts(Path(a.manifest)))
         except GuardMismatch as g:

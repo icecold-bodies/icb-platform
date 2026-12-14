@@ -1,0 +1,51 @@
+1. the mirror
+  ok  the mirror = prod's snapshot + 61 other plywood records, 419 other bodies' lines, 14 drafts (each rebuilt to prod's own sha256)
+  ok  the 14 bodies cost today what the list says they cost today (28 costings, to the cent)
+2. quotes saved before the change
+  ok  28 quotes saved through the app and re-opened: 6556 lines and every total to the cent
+  ok  'Update to today's prices' before the change: no line moves on any of them
+3. negative controls (the manifest for 'none answered yet')
+  ok  control: a wrong current value in the manifest (21 mm at 375.85, prod holds 375.84): the whole apply refused (exit 2), nothing written
+  ok  control: one line given its own price since the read (line 2483 at R 267.80): the whole apply refused (exit 2), nothing written
+  ok  control: the Ice cream Medium draft saved again since the read: the whole apply refused (exit 2), nothing written
+  ok  control: another body's line put on the 21 mm FINN record: the whole apply refused (exit 2), nothing written
+  ok  the mirror is as it was after the four controls
+4. hold: 24 lines
+  ok  dry-run: 22 to apply, 0 already applied. materials: 22 to apply, 0 already applied. removed lines: 5 to apply, 0 already applied. draft edits: 2 to apply, 0 already applied.
+  ok  apply: APPLIED 29 changes on 16 lines (3 bom_override_history rows, 2 draft(s), 22 material(s), 5 line(s) removed).
+  ok  second dry-run: nothing left to apply
+  ok  the engine: all 28 costings to the cent as the list shows, the two 2.3 m bodies as today (question 1 not answered)
+  ok  one floor board on every costing, the one on the list
+  ok  28 saved quotes re-opened after the apply: 6556 lines and every total as saved
+  ok  'Update to today's prices' on those quotes: 34 lines move, all on the list
+  ok  revert: 16 lines restored, 3 bom_override_history rows deleted, 2 draft(s) restored, 22 material(s) and 5 removed line(s) put back.
+  ok  after the revert all 7 tables are byte for byte as before
+5. as the list shows: 24 lines
+  ok  dry-run: 20 to apply, 0 already applied. materials: 22 to apply, 0 already applied. removed lines: 5 to apply, 0 already applied. draft edits: 2 to apply, 0 already applied.
+  ok  apply: APPLIED 27 changes on 15 lines (1 bom_override_history rows, 2 draft(s), 22 material(s), 5 line(s) removed).
+  ok  second dry-run: nothing left to apply
+  ok  the engine: all 28 costings to the cent as the list shows
+  ok  one floor board on every costing, the one on the list
+  ok  28 saved quotes re-opened after the apply: 6556 lines and every total as saved
+  ok  'Update to today's prices' on those quotes: 34 lines move, all on the list
+  ok  revert: 15 lines restored, 1 bom_override_history rows deleted, 2 draft(s) restored, 22 material(s) and 5 removed line(s) put back.
+  ok  after the revert all 7 tables are byte for byte as before
+6. every yes: 27 lines
+  ok  dry-run: 21 to apply, 0 already applied. materials: 24 to apply, 0 already applied. removed lines: 7 to apply, 0 already applied. draft edits: 3 to apply, 0 already applied.
+  ok  apply: APPLIED 31 changes on 16 lines (1 bom_override_history rows, 3 draft(s), 24 material(s), 7 line(s) removed).
+  ok  second dry-run: nothing left to apply
+  ok  the engine: as the list, except the three explosive bodies Burt let come down: 24/drd -97.78, 34/drd -153.42, 34/srd -153.43, 37/drd -90.71
+  ok  one floor board on every costing, the one on the list
+  ok  28 saved quotes re-opened after the apply: 6556 lines and every total as saved
+  ok  'Update to today's prices' on those quotes: 34 lines move, all on the list
+  ok  revert: 16 lines restored, 1 bom_override_history rows deleted, 3 draft(s) restored, 24 material(s) and 7 removed line(s) put back.
+  ok  after the revert all 7 tables are byte for byte as before
+the tables (before = after every revert):
+  materials: 557 rows 362ce283a8316c7b1840e069556e8ce5
+  bill_of_materials: 4510 rows bc445d476648ac4360e8516950aa38f2
+  configurator_drafts: 14 rows 6a315318004def4e423220dcd21afe1e
+  bom_override_history: 0 rows -
+  price_history: 0 rows -
+  calculations: 28 rows 31ff1a37ff69394307ba9d37be339d82
+  trailer_types: 40 rows 99f7f4bac53ee185b693618e43f0b3fc
+PROVEN: manifest hold sha256 2a9c4e7b7576, manifest as_the_list_shows sha256 c87ee18714a9, manifest every_yes sha256 2418cd18d083

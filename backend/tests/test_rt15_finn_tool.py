@@ -207,6 +207,8 @@ def test_anything_that_moved_stops_the_whole_apply(world, tmp_path, capsys, what
     assert _run("--manifest", _write(tmp_path, _doc(w)), "--apply", "--out-dir", str(tmp_path)) == 2
     out = capsys.readouterr().out
     assert "ABORT" in out and "Nothing written" in out
+    if what == "the draft saved again":                                           # its own guard, not the edit's end hash
+        assert "GUARD — the draft was saved since the manifest was made" in out
     assert _state(w) == before and not list(tmp_path.glob("*_journal_*"))
 
 

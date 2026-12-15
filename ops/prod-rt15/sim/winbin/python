@@ -1,0 +1,27 @@
+#!/bin/bash
+# the deployed venv's python, as the kit calls it: with the app's environment, in the app's folder, or a loud failure
+. "$SIMBIN/rt15_win"
+[ -n "${DATABASE_URL:-}" ] && [ -n "${SESSION_SECRET:-}" ] && [ "$PWD" = /opt/icb-platform/backend ] \
+  && [ "${PYTHONPATH:-}" = /opt/icb-platform/backend ] || { echo "python stub: not the app's environment ($PWD)"; exit 4; }
+X=$SIM_WIN/x/py.$$; mkdir -p "$X/out"; a=(); outdir=; prev=
+for x in "$@"; do
+  if [ "$prev" = --out-dir ]; then outdir=$x; a+=("$(winp "$X/out")"); prev=$x; continue; fi
+  case "$x" in
+    /tmp/*/replay_*) outdir=$x; a+=("$(winp "$X/out")") ;;
+    /*) [ -f "$x" ] || { echo "python stub: no file $x"; exit 4; }; cp "$x" "$X/"; a+=("$(winp "$X/$(basename "$x")")") ;;
+    *) a+=("$x") ;;
+  esac
+  prev=$x
+done
+DATABASE_URL=$(mirror "$DATABASE_URL"); PYTHONPATH=$(winp "$SIM_WIN/repo/backend"); SIM_OUT_FROM=$(winp "$X/out"); SIM_OUT_TO=$outdir
+export DATABASE_URL PYTHONPATH SIM_OUT_FROM SIM_OUT_TO
+case " $* " in *" --apply "*) [ -f "$SIMSTATE/die" ] && export SIM_DIE=1 ;; esac
+export WSLENV=PGOPTIONS:DATABASE_URL:SESSION_SECRET:PYTHONPATH:PYTHONDONTWRITEBYTECODE:PYTHONIOENCODING:SIM_OUT_FROM:SIM_OUT_TO:SIM_DIE:ICB_NAMED_QUOTES
+cd "$SIM_WIN/repo/backend" || exit 4
+[ "${a[0]}" = -c ] || a=("$(winp "$SIM_WIN/win_tool.py")" "${a[@]}")
+/mnt/c/Users/micge/Documents/icb-platform/backend/.venv/Scripts/python.exe "${a[@]}" < /dev/null; rc=$?
+[ -n "$outdir" ] && mkdir -p "$outdir" && cp -r "$X/out/." "$outdir/" 2>/dev/null
+rm -rf "$X"
+# the scenario's hook: what someone else does right after the change
+case " $* " in *" --apply "*) [ -f "$SIMSTATE/after_apply" ] && bash "$SIMSTATE/after_apply" ;; esac
+exit $rc

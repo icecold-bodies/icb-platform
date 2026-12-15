@@ -1,0 +1,7 @@
+#!/bin/bash
+. "$SIMBIN/rt15_win"
+[ -f "$SIMSTATE/dump_fail" ] && { echo "pg_dump: error: (sim) out of disk" >&2; exit 1; }
+[ "$2 $3" = "-Fc -f" ] || { echo "pg_dump stub: unknown call: $2 $3" >&2; exit 4; }
+t=$SIM_WIN/x/dump.$$
+cd /mnt/c && "$PG/pg_dump.exe" "$(mirror "$1")" -Fc -f "$(winp "$t")" < /dev/null && cp "$t" "$4"; rc=$?
+rm -f "$t"; exit $rc

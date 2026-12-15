@@ -1,0 +1,6 @@
+#!/bin/bash
+. "$SIMBIN/rt15_win"; set -o pipefail
+[ "$1" = -l ] || { echo "pg_restore stub: only -l: $1" >&2; exit 4; }
+t=$SIM_WIN/x/list.$$; cp "$2" "$t"
+cd /mnt/c && "$PG/pg_restore.exe" -l "$(winp "$t")" < /dev/null | tr -d '\r'; rc=$?
+rm -f "$t"; exit $rc

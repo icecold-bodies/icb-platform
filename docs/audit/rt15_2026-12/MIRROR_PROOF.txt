@@ -5,51 +5,61 @@
   ok  28 quotes saved through the app and re-opened: 6556 lines and every total to the cent
   ok  'Update to today's prices' before the change: no line moves on any of them
   ok  a repair saved on record 957 (18 MM PF PLYWOOD, to be retired)
-3. negative controls (the manifest for 'none answered yet')
+3. the manifest Burt signed: q1_correct_2_3m_floors=True, q2_explosive_floor_down=True, q3_explosive_doors_down=True, q4_remove_meat_pf_floor=False, q5_manni_rigids_cb_mm=None
+  ok  made again from the prod read and his answers, it is the committed manifest_finn.yaml byte for byte (sha256 211ec6bf75eb)
+4. negative controls on it
   ok  control: a wrong current value in the manifest (21 mm at 375.85, prod holds 375.84): the whole apply refused (exit 2), nothing written
   ok  control: one line given its own price since the read (line 2483 at R 267.80): the whole apply refused (exit 2), nothing written
   ok  control: the Ice cream Medium draft saved again since the read: the whole apply refused (exit 2), nothing written
   ok  control: another body's line put on the 21 mm FINN record: the whole apply refused (exit 2), nothing written
   ok  the mirror is as it was after the four controls
-4. hold: 24 lines
-  ok  dry-run: 22 to apply, 0 already applied. materials: 22 to apply, 0 already applied. removed lines: 5 to apply, 0 already applied. draft edits: 2 to apply, 0 already applied.
-  ok  apply: APPLIED 29 changes on 16 lines (3 bom_override_history rows, 2 draft(s), 22 material(s), 5 line(s) removed).
+5. signed: 24 lines
+  ok  dry-run: 19 to apply, 0 already applied. materials: 22 to apply, 0 already applied. removed lines: 5 to apply, 0 already applied. draft edits: 2 to apply, 0 already applied.
+  ok  apply: APPLIED 26 changes on 15 lines (0 bom_override_history rows, 2 draft(s), 22 material(s), 5 line(s) removed).
   ok  second dry-run: nothing left to apply
-  ok  the engine: all 28 costings to the cent as the list shows, the two 2.3 m bodies as today (question 1 not answered)
+  ok  second apply: 'nothing to apply.', exit 0, no journal, every table byte for byte as after the first
+  ok  the engine: all 28 costings to the cent as the list shows, except where Burt let the price come down: 24/drd -97.78, 34/drd -153.42, 34/srd -153.43, 37/drd -90.71
+     body                      door  today R      the list R   now R        vs today    vs the list
+     FREEZER 2.3 METER         drd     36,219.28    36,517.90    36,517.90     +298.62       +0.00
+     FREEZER 2.3 METER         srd     33,717.84    34,016.46    34,016.46     +298.62       +0.00
+     FREEZER MEDIUM            drd     99,718.24   100,134.19   100,134.19     +415.95       +0.00
+     FREEZER MEDIUM            srd     95,660.93    96,076.87    96,076.87     +415.94       +0.00
+     FREEZER LARGE             drd    118,975.80   120,907.02   120,907.02   +1,931.22       +0.00
+     FREEZER LARGE             srd    113,523.43   115,454.64   115,454.64   +1,931.21       +0.00
+     CHILLER 2.3 METER         drd     35,470.50    36,268.43    36,268.43     +797.93       +0.00
+     CHILLER 2.3 METER         srd     33,192.74    33,990.67    33,990.67     +797.93       +0.00
+     CHILLER MEDIUM            drd     66,258.94    66,642.30    66,642.30     +383.36       +0.00
+     CHILLER MEDIUM            srd     63,477.58    63,860.95    63,860.95     +383.37       +0.00
+     CHILLER LARGE             drd    114,395.58   116,621.64   116,621.64   +2,226.06       +0.00
+     CHILLER LARGE             srd    108,425.29   110,651.34   110,651.34   +2,226.05       +0.00
+     ICECREAM BODY SMALL       drd     59,235.77    60,587.28    60,587.28   +1,351.51       +0.00
+     ICECREAM BODY SMALL       srd     56,615.50    57,967.01    57,967.01   +1,351.51       +0.00
+     ICECREAM BODY MEDIUM      drd     84,748.90    86,541.21    86,541.21   +1,792.31       +0.00
+     ICECREAM BODY MEDIUM      srd     84,017.86    85,810.18    85,810.18   +1,792.32       +0.00
+     ICECREAM BODY LARGE       drd    127,994.00   130,405.68   130,405.68   +2,411.68       +0.00
+     ICECREAM BODY LARGE       srd    123,519.81   125,931.48   125,931.48   +2,411.67       +0.00
+     MEAT HANGER SMALL-MEDIUM  drd     91,973.36    92,231.16    92,231.16     +257.80       +0.00
+     MEAT HANGER SMALL-MEDIUM  srd     88,021.77    88,279.57    88,279.57     +257.80       +0.00
+     MEAT HANGER LARGE         drd    146,832.89   148,539.62   148,539.62   +1,706.73       +0.00
+     MEAT HANGER LARGE         srd    138,548.88   140,255.61   140,255.61   +1,706.73       +0.00
+     EXPLOSIVE UP TO 2.7       drd     53,732.86    53,732.86    53,579.44     -153.42     -153.42
+     EXPLOSIVE UP TO 2.7       srd     51,582.41    51,582.41    51,428.98     -153.43     -153.43
+     EXPLOSIVE 2.7 TO 4.8      drd     86,673.88    87,143.59    87,052.88     +379.00      -90.71
+     EXPLOSIVE 2.7 TO 4.8      srd     85,103.62    85,573.36    85,573.36     +469.74       +0.00
+     EXPLOSIVE 4.9 AND UP      drd    155,925.50   156,868.59   156,770.81     +845.31      -97.78
+     EXPLOSIVE 4.9 AND UP      srd    145,143.28   146,086.39   146,086.39     +943.11       +0.00
   ok  one floor board on every costing, the one on the list
   ok  28 saved quotes re-opened after the apply: 6556 lines and every total as saved
   ok  a saved repair on a record that is now retired re-opens at its saved price
   ok  'Update to today's prices' on those quotes: 34 lines move, all on the list
-  ok  revert: 16 lines restored, 3 bom_override_history rows deleted, 2 draft(s) restored, 22 material(s) and 5 removed line(s) put back.
-  ok  after the revert all 7 tables are byte for byte as before
-5. as the list shows: 24 lines
-  ok  dry-run: 20 to apply, 0 already applied. materials: 22 to apply, 0 already applied. removed lines: 5 to apply, 0 already applied. draft edits: 2 to apply, 0 already applied.
-  ok  apply: APPLIED 27 changes on 15 lines (1 bom_override_history rows, 2 draft(s), 22 material(s), 5 line(s) removed).
-  ok  second dry-run: nothing left to apply
-  ok  the engine: all 28 costings to the cent as the list shows
-  ok  one floor board on every costing, the one on the list
-  ok  28 saved quotes re-opened after the apply: 6556 lines and every total as saved
-  ok  a saved repair on a record that is now retired re-opens at its saved price
-  ok  'Update to today's prices' on those quotes: 34 lines move, all on the list
-  ok  revert: 15 lines restored, 1 bom_override_history rows deleted, 2 draft(s) restored, 22 material(s) and 5 removed line(s) put back.
-  ok  after the revert all 7 tables are byte for byte as before
-6. every yes: 27 lines
-  ok  dry-run: 21 to apply, 0 already applied. materials: 24 to apply, 0 already applied. removed lines: 7 to apply, 0 already applied. draft edits: 3 to apply, 0 already applied.
-  ok  apply: APPLIED 31 changes on 16 lines (1 bom_override_history rows, 3 draft(s), 24 material(s), 7 line(s) removed).
-  ok  second dry-run: nothing left to apply
-  ok  the engine: as the list, except the three explosive bodies Burt let come down: 24/drd -97.78, 34/drd -153.42, 34/srd -153.43, 37/drd -90.71
-  ok  one floor board on every costing, the one on the list
-  ok  28 saved quotes re-opened after the apply: 6556 lines and every total as saved
-  ok  a saved repair on a record that is now retired re-opens at its saved price
-  ok  'Update to today's prices' on those quotes: 34 lines move, all on the list
-  ok  revert: 16 lines restored, 1 bom_override_history rows deleted, 3 draft(s) restored, 24 material(s) and 7 removed line(s) put back.
+  ok  revert: 15 lines restored, 0 bom_override_history rows deleted, 2 draft(s) restored, 22 material(s) and 5 removed line(s) put back.
   ok  after the revert all 7 tables are byte for byte as before
 the tables (before = after every revert):
   materials: 557 rows 362ce283a8316c7b1840e069556e8ce5
   bill_of_materials: 4510 rows bc445d476648ac4360e8516950aa38f2
-  configurator_drafts: 14 rows a1d39af00a2f774219e92850220728ad
+  configurator_drafts: 14 rows de8445914bd12aba3bf685b8d3673bcb
   bom_override_history: 0 rows -
   price_history: 0 rows -
-  calculations: 29 rows 12fcd1a59b555be74b13186492e752b0
+  calculations: 29 rows a1591da11869ca85279bba4c1ef863e0
   trailer_types: 40 rows 99f7f4bac53ee185b693618e43f0b3fc
-PROVEN: manifest hold sha256 2a9c4e7b7576, manifest as_the_list_shows sha256 c87ee18714a9, manifest every_yes sha256 2418cd18d083
+PROVEN: manifest signed sha256 211ec6bf75eb

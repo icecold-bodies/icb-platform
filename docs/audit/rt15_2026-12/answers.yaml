@@ -1,8 +1,9 @@
-# Burt's answers to the five questions on the change list (RT15_RULING_1). null = not answered: today's price and
+# Burt's answers to the five questions on the change list, signed 15 Dec 2026 (RT15_RULING_2). Before he signed, every
+# answer was null = not answered: today's price and
 # today's choice are held. After his signature: fill these in, then run
 #   python ops/prod-rt15/changelist/manifest.py docs/audit/rt15_2026-12/prod_read_20261214.json docs/audit/rt15_2026-12/answers.yaml docs/audit/rt15_2026-12/manifest_finn.yaml
-q1_correct_2_3m_floors: null      # true / false: the two 2.3 m floors go to R 296.29
-q2_explosive_floor_down: null     # true / false: Explosive up to 2.7 floor comes down to R 306.17
-q3_explosive_doors_down: null     # true / false: Explosive rear doors come down to R 68.79
-q4_remove_meat_pf_floor: null     # true / false: no PF floor choice on the Meat Hangers
+q1_correct_2_3m_floors: true      # true / false: the two 2.3 m floors go to R 296.29
+q2_explosive_floor_down: true     # true / false: Explosive up to 2.7 floor comes down to R 306.17
+q3_explosive_doors_down: true     # true / false: Explosive rear doors come down to R 68.79
+q4_remove_meat_pf_floor: false    # true / false: no PF floor choice on the Meat Hangers
 q5_manni_rigids_cb_mm: null       # a thickness (9, 12, 18, 21): Manni Rigids CB joins; null = it stays out

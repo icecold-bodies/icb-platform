@@ -2,18 +2,20 @@
 # POWERSHELL 5.1, as Michael pastes them, against a fake prod in WSL whose database is the local prod mirror (Michael's
 # rule: every block run in the sim from PS 5.1 first).
 #
-#     powershell -NoProfile -ExecutionPolicy Bypass -File "<repo>\ops\prod-rt15\sim\ps51\run_data_blocks.ps1" -Approved "<stage marked approved, for the sim>"
+#     powershell -NoProfile -ExecutionPolicy Bypass -File "<repo>\ops\prod-rt15\sim\ps51\run_data_blocks.ps1" -Other "<the other stage>"
 #
 # First: changelist/prove.py <read> <out> seed. SIM_DB_PW = the local dev role's password, in the environment.
 # 1. RT9's stub.cs becomes ssh.exe + scp.exe, first on PATH; refuses unless both resolve to the stubs (fail closed);
-# 2. the REAL stage (dryrun-only) and the approved one are copied to a temp folder; run_data.ps1's ONE host line is pointed
-#    at stubuser@127.0.0.9 (nothing else changes);
+# 2. the REAL stage and -Other are copied to a temp folder: one of the two marked approved, the other dryrun-only (before
+#    Burt signed, the real one was dryrun-only and -Other a sim-only approved stage outside Documents; after RULING_2 the
+#    real one is approved and -Other dryrun-only). run_data.ps1's ONE host line is pointed at stubuser@127.0.0.9 (nothing
+#    else changes); every dry-run is pasted on the copy of the REAL stage;
 # 3. each block's line, only the stage folder swapped, runs as a paste in a NEW PowerShell 5.1: exit code, first line and last
 #    ######## line against the runbook's own words, the report in the sim's Downloads, the fake prod's /tmp empty;
-# 4. controls: apply from the dryrun-only stage, a step nobody knows, the wrong machine, the VPN down, the connection lost
+# 4. controls: apply from a dryrun-only stage, a step nobody knows, the wrong machine, the VPN down, the connection lost
 #    half way, a refused password, a tampered kit (no ssh at all);
 # 5. the six tables are as at the start, Michael's clone is untouched, the sim is removed.
-param([Parameter(Mandatory = $true)][string]$Approved)
+param([Parameter(Mandatory = $true)][string]$Other)
 $ErrorActionPreference = 'Continue'
 if ($PSVersionTable.PSVersion.Major -ne 5) { Write-Host "run this under Windows PowerShell 5.1 (powershell.exe), not $($PSVersionTable.PSVersion)"; exit 2 }
 $Repo      = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
@@ -53,8 +55,14 @@ function Invoke-Paste([string]$text, [string]$label) {
 }
 
 Write-Host "== PS $($PSVersionTable.PSVersion) on $env:COMPUTERNAME; stage $RealStage; work $Work"
-foreach ($s in $RealStage, $Approved) { if (-not (Test-Path (Join-Path $s 'run_data.ps1'))) { Quit "no stage at $s (mkstage_data.sh first)" } }
-if ("$(Resolve-Path $Approved)" -like 'C:\Users\micge\Documents\*') { Quit "the approved rehearsal stage must not sit in Documents: its line would reach the real prod" }
+foreach ($s in $RealStage, $Other) { if (-not (Test-Path (Join-Path $s 'STAGED_FROM.txt'))) { Quit "no stage at $s (mkstage_data.sh first)" } }
+function Approval($dir) { $l = @(Get-Content (Join-Path $dir 'STAGED_FROM.txt') | Where-Object { $_ -like 'APPROVED=*' }); if ($l.Count -eq 1) { $l[0].Substring(9) } else { '?' } }
+$realOk = Approval $RealStage; $otherOk = Approval $Other
+if ((($realOk -eq 'no') -eq ($otherOk -eq 'no')) -or $realOk -eq '?' -or $otherOk -eq '?') { Quit "exactly one of the two stages must be approved: real '$realOk', other '$otherOk'" }
+if ($otherOk -ne 'no' -and "$(Resolve-Path $Other)" -like 'C:\Users\micge\Documents\*') { Quit "a sim-only approved stage must not sit in Documents: its line would reach the real prod" }
+if ($realOk -ne 'no') { $Approved = $RealStage; $DryOnly = $Other } else { $Approved = $Other; $DryOnly = $RealStage }
+$Mine = if ($realOk -ne 'no') { $Stage } else { $Stage0 }       # the copy of the stage Michael pastes from
+Write-Host "== the real stage: approved '$realOk'; the other: '$otherOk'"
 # ---- 1. the stubs -------------------------------------------------------------------------------------------------
 Add-Type -TypeDefinition (Get-Content -Raw -Path $StubSrc) -Language CSharp -OutputAssembly (Join-Path $StubDir 'ssh.exe') -OutputType ConsoleApplication
 Copy-Item (Join-Path $StubDir 'ssh.exe') (Join-Path $StubDir 'scp.exe')
@@ -68,7 +76,7 @@ if (-not ($upOut | Where-Object { $_ -match '^SIM=' })) { Quit "the fake prod di
 $Before = (Fake @('tables')) -join "`n"
 if ($Before -notmatch 'configurator_drafts\|14\|' -or $Before -notmatch 'calculations\|29\|') { Quit "the mirror is not seeded: $Before" }
 $hostLine = "`$Vm     = 'mickeyger@192.168.0.251'"
-foreach ($pair in @(@($Approved, $Stage), @($RealStage, $Stage0))) {
+foreach ($pair in @(@($Approved, $Stage), @($DryOnly, $Stage0))) {
   Copy-Item -Recurse $pair[0] $pair[1]
   $f = Join-Path $pair[1] 'run_data.ps1'
   $orig = [System.IO.File]::ReadAllText($f)
@@ -116,18 +124,18 @@ function Check-Stop([string]$label, $out, [string]$want, [string]$after) {
 }
 
 Write-Host "== the blocks, as pasted"
-$out = Run-Block 'dryrun' $Stage0 'dryrun'
+$out = Run-Block 'dryrun' $Mine 'dryrun'
 Check-Done 'dryrun' $out (Cut $blocks['dryrun'].Groups['ends'].Value)
 if (((Fake @('tables')) -join "`n") -eq $Before) { Ok "the dry-run changed nothing: the six tables row for row as before" } else { Bad "a table changed" }
 $out = Run-Block 'apply' $Stage0 'apply-not-approved'
-Check-Stop 'apply from the stage Michael has today (dryrun-only)' $out 'STOP \[NOT YET\]' 'this run changed nothing on prod'
+Check-Stop 'apply from a dryrun-only stage' $out 'STOP \[NOT YET\]' 'this run changed nothing on prod'
 $out = Run-Block 'apply' $Stage 'apply'
 Check-Done 'apply' $out (Cut $blocks['apply'].Groups['ends'].Value)
 $kept = Fake @('kept')
 if (@($kept -match 'journal_prod').Count -eq 2 -and @($kept -match 'before_apply_.*dump$').Count -eq 1) { Ok "kept on prod: $($kept -join ', ')" } else { Bad "kept: $($kept -join ', ')" }
 $after = Fake @('tables')
 if (($after -match '^calculations') -join '' -eq (($Before -split "`n") -match '^calculations') -join '' -and ($after -join "`n") -ne $Before) { Ok "the change is in; the saved costings are as before" } else { Bad "tables: $($after -join '; ')" }
-$out = Run-Block 'dryrun' $Stage0 'dryrun-after'
+$out = Run-Block 'dryrun' $Mine 'dryrun-after'
 Check-Done 'dryrun' $out '######## DONE (dryrun): the change is ALREADY on prod'
 $out = Run-Block 'revert' $Stage 'revert'
 Check-Done 'revert' $out (Cut $blocks['revert'].Groups['ends'].Value)
@@ -161,7 +169,7 @@ $out = Invoke-Paste $line 'nc-dropped'
 Fake @('state', 'ssh_drops', 'off') | Out-Null
 Check-Stop 'the connection lost while it works' $out 'STOP \[LOST\]' 'paste the DRYRUN line'
 if (-not ($out -match 'nothing was changed on prod')) { Ok "   it does not claim that nothing was changed" } else { Bad "   it claims nothing was changed" }
-$out = Run-Block 'dryrun' $Stage0 'dryrun-after-lost'
+$out = Run-Block 'dryrun' $Mine 'dryrun-after-lost'
 Check-Done 'dryrun' $out '######## DONE (dryrun): the change is ALREADY on prod'
 $out = Run-Block 'revert' $Stage 'revert-2'
 Check-Done 'revert' $out (Cut $blocks['revert'].Groups['ends'].Value)

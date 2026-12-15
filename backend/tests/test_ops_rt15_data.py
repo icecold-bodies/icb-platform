@@ -195,7 +195,15 @@ def test_the_figures_michael_checks_are_the_manifests():
     doc = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
     price = {m["new"]["name"]: m["new"]["price_per_unit"] for m in doc["materials"] if "price_per_unit" in (m.get("new") or {})}
     seen = re.findall(r"(\d+MM FINN PLYWOOD) at R ([0-9.]+)", md)
-    assert len(seen) == 3
+    assert len(seen) == 4
     for name, shown in seen:
         assert f"{price[name]:.2f}" == shown, name
     assert "https://192.168.0.251/mes-app/" in md and "/admin/settings" in md
+
+
+def test_the_numbers_michael_reads_back_are_the_manifests():
+    """The dry-run numbers the runbook tells Michael to expect are the plan the stage will hold (mkstage counts them)."""
+    md = _text(RUNBOOK).replace("\n", " ")
+    doc = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
+    todo, _done = _plans(*(len(doc[k]) for k in LISTS))
+    assert f"**{todo.replace('|', ' ')}**" in md

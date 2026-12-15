@@ -1,5 +1,5 @@
 # RT15: the FINN / Birch plywood changeover. WRITTEN BY ops/prod-rt15/changelist/manifest.py: do not edit.
-# From the prod read of 2026-12-14T14:57:17+02:00 and Burt's answers: none yet (today's prices held).
+# From the prod read of 2026-12-14T14:57:17+02:00 and Burt's answers: q1_correct_2_3m_floors=True, q2_explosive_floor_down=True, q3_explosive_doors_down=True, q4_remove_meat_pf_floor=False.
 # Tool: backend/tools/audit_pricing_corrections.py (dry-run by default; --apply; --revert <journal>).
 note: "RT15 FINN plywood changeover, December 2026"
 materials:
@@ -101,15 +101,6 @@ materials:
     current: {"name": "18 MM FINN PLYWOOD_copy_copy", "unit_of_measure": "each", "price_per_unit": 375.83892617449663, "is_active": true}
 changes:
   - finding: "F floors"
-    body_id: 19
-    body: "FREEZER 2.3 METER"
-    section: "FLOOR"
-    bom_id: 3638
-    line: "9 MM FINN PLYWOOD"
-    field: "unit_price_override"
-    current: null
-    new: 223.15
-  - finding: "F floors"
     body_id: 20
     body: "FREEZER MEDIUM"
     section: "FLOOR"
@@ -136,15 +127,6 @@ changes:
     field: "material_id"
     current: {"id": 953, "name": "9MM PF PLYWOOD"}
     new: {"id": 1015, "name": "9MM FINN PLYWOOD"}
-  - finding: "F floors"
-    body_id: 25
-    body: "CHILLER 2.3 METER"
-    section: "FLOOR"
-    bom_id: 3761
-    line: "9MM PF PLYWOOD"
-    field: "unit_price_override"
-    current: null
-    new: 112.75167785234899
   - finding: "F floors"
     body_id: 26
     body: "CHILLER MEDIUM"
@@ -254,15 +236,6 @@ changes:
     current: {"id": 958, "name": "9MM PF PLYWOOD"}
     new: {"id": 933, "name": "12MM FINN PLYWOOD"}
   - finding: "F floors"
-    body_id: 34
-    body: "EXPLOSIVE UP TO 2.7"
-    section: "FLOOR"
-    bom_id: 5249
-    line: "9MM PF PLYWOOD"
-    field: "unit_price_override"
-    current: null
-    new: 358.4
-  - finding: "F floors"
     body_id: 37
     body: "EXPLOSIVE 2.7 TO 4.8"
     section: "FLOOR"
@@ -279,7 +252,7 @@ changes:
     line: "6MM PF PLYWOOD"
     field: "material_id"
     current: {"id": 888, "name": "6MM PF PLYWOOD"}
-    new: {"id": 938, "name": "4MM PF PLYWOOD"}
+    new: {"id": 943, "name": "4MM PF PLYWOOD"}
   - finding: "F floors"
     body_id: 24
     body: "EXPLOSIVE 4.9 AND UP"
@@ -297,7 +270,7 @@ changes:
     line: "6MM PF PLYWOOD"
     field: "material_id"
     current: {"id": 888, "name": "6MM PF PLYWOOD"}
-    new: {"id": 938, "name": "4MM PF PLYWOOD"}
+    new: {"id": 943, "name": "4MM PF PLYWOOD"}
 remove:
   - finding: "F floors"
     body_id: 17
@@ -350,13 +323,13 @@ draft_edits:
     remove_rules: ["5653", "11203", "11207"]
 unchanged:
   - bom_id: 3638
-    values: {"material_id": 1015, "formula_expression": "(length+{Waste})*(width+{Waste})", "waste_percentage": 0.0, "bom_conditions": null}
+    values: {"material_id": 1015, "formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 2483
     values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 2630
     values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 3761
-    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "waste_percentage": 0.0, "bom_conditions": null}
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 3247
     values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 3387
@@ -378,7 +351,7 @@ unchanged:
   - bom_id: 5902
     values: {"formula_expression": "(length+{Waste})*(height-{ROOF EPS}-{ROOF PU}-{FLOOR EPS}+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 5249
-    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "waste_percentage": 0.0, "bom_conditions": null}
+    values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 6410
     values: {"formula_expression": "(length+{Waste})*2.5", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 6373
@@ -387,5 +360,5 @@ unchanged:
     values: {"formula_expression": "(length+{Waste})*(width+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
   - bom_id: 3976
     values: {"formula_expression": "(width-{SRD EPS}-{SRD PU}-{SIDES EPS}-{SIDES PU}+{Waste})*(height-{ROOF EPS}-{ROOF PU}+{Waste})", "unit_price_override": null, "waste_percentage": 0.0, "bom_conditions": null}
-  - material_id: 938
-    values: {"name": "4MM PF PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 86.57718120805369, "is_active": true}
+  - material_id: 943
+    values: {"name": "4MM PF PLYWOOD", "unit_of_measure": "m²", "price_per_unit": 68.79194630872483, "is_active": true}

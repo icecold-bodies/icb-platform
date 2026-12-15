@@ -7,11 +7,13 @@
     record, every other body's line on one, and the 14 Settings drafts byte for byte;
  2. save 28 quotes through the app (14 bodies, double and single rear door) and a repair on a record that is retired;
     `seed` stops here and leaves them: the mirror as the apply kit's rehearsal (sim/run_data_sim.sh) wants it;
- 3. negative controls: a wrong current value, a line re-priced by a cent, a draft saved again, a stranger line on a
+ 3. the manifest Burt signed (docs/audit/rt15_2026-12/answers.yaml, RT15_RULING_2), made again here, must be the
+    committed manifest_finn.yaml byte for byte: the file proved is the file staged;
+ 4. negative controls on it: a wrong current value, a line re-priced by a cent, a draft saved again, a stranger line on a
     FINN record. Each must abort the WHOLE apply: exit 2, every pricing table byte for byte as it was;
- 4. for the three sets of answers (none yet / as the list shows / every question yes): dry-run, apply, second dry-run
-    with nothing left; cost the 14 bodies by the engine, opening on the draft's own choices; re-open all 28 quotes
-    (every line and total to the cent, the stored copy untouched); revert; every pricing table byte for byte as before.
+ 5. dry-run, apply, a second dry-run and a second APPLY that change nothing; cost the 14 bodies by the engine, opening
+    on the draft's own choices, and print each body's change; re-open all 28 quotes (every line and total to the cent,
+    the stored copy untouched); revert; every pricing table byte for byte as before.
 """
 from __future__ import annotations
 
@@ -33,8 +35,7 @@ from plan import HOLD, Draft, build, cents, stop  # noqa: E402
 TABLES = ("materials", "bill_of_materials", "configurator_drafts", "bom_override_history", "price_history", "calculations",
           "trailer_types")
 Q = list(HOLD)
-ANSWERS = {"hold": {}, "as_the_list_shows": {Q[0]: True, Q[1]: False, Q[2]: False, Q[3]: False},
-           "every_yes": {Q[0]: True, Q[1]: True, Q[2]: True, Q[3]: True, Q[4]: 21}}
+AUDIT = HERE.parents[2] / "docs" / "audit" / "rt15_2026-12"
 RETIRED = 957                    # 18 MM PF PLYWOOD: off every line, retired by the change
 LOG: list[str] = []
 
@@ -331,14 +332,20 @@ def main(argv: list[str]) -> int:
         return 0
     with engine.connect() as conn:
         before = prints(conn)
-    say("3. negative controls (the manifest for 'none answered yet')")
-    files = {}
-    for name, ans in ANSWERS.items():
-        files[name] = out / f"manifest_{name}.yaml"
-        files[name].write_text(render(trim(prod), ans), encoding="utf-8", newline="\n")
-    controls(engine, files["hold"], out, before)
+    import yaml
+    signed = yaml.safe_load((AUDIT / "answers.yaml").read_text(encoding="utf-8"))
+    say("3. the manifest Burt signed: " + ", ".join(f"{k}={v}" for k, v in signed.items()))
+    if any(v is None for k, v in signed.items() if k != Q[4]):
+        stop("PROOF FAILED: answers.yaml still has a question without Burt's answer")
+    files = {"signed": out / "manifest_signed.yaml"}
+    files["signed"].write_text(render(trim(prod), signed), encoding="utf-8", newline="\n")
+    committed = (AUDIT / "manifest_finn.yaml").read_bytes().replace(b"\r\n", b"\n")
+    need(files["signed"].read_bytes() == committed, "made again from the prod read and his answers, it is the committed "
+         f"manifest_finn.yaml byte for byte (sha256 {hashlib.sha256(committed).hexdigest()[:12]})")
+    say("4. negative controls on it")
+    controls(engine, files["signed"], out, before)
     try:
-        for k, (name, ans) in enumerate(ANSWERS.items(), 4):
+        for k, (name, ans) in enumerate({"signed": signed}.items(), 5):
             plan = build(prod, ans)
             say(f"{k}. {name.replace('_', ' ')}: {len(plan['changes'])} lines")
             rc, said = tool("--manifest", str(files[name]))
@@ -352,6 +359,15 @@ def main(argv: list[str]) -> int:
             rc, said = tool("--manifest", str(files[name]))
             need(rc == 0 and "nothing to apply." in said and all(ln.startswith(("0 ", "materials: 0", "removed lines: 0",
                  "draft edits: 0")) for ln in said.splitlines() if ln.endswith("already applied.")), "second dry-run: nothing left to apply")
+            with engine.connect() as conn:
+                there = prints(conn)
+            journals = sorted((out / "journals").glob("*"))
+            rc, said = tool("--manifest", str(files[name]), "--apply", "--out-dir", str(out / "journals"))
+            with engine.connect() as conn:
+                still = prints(conn) == there
+            need(rc == 0 and "nothing to apply." in said and "APPLIED" not in said and still
+                 and sorted((out / "journals").glob("*")) == journals,
+                 "second apply: 'nothing to apply.', exit 0, no journal, every table byte for byte as after the first")
             after = costs(engine, plan, golden)
             moved = {}
             for key, v in after.items():
@@ -360,13 +376,19 @@ def main(argv: list[str]) -> int:
                     want = listed[key]["before"]                       # held at today's price
                 if cents(v.grand_total) != want:
                     moved[key] = cents(v.grand_total - want)
-            if name == "every_yes":                                    # questions 2 and 3 bring three bodies down
-                need({b for b, _ in moved} == {34, 37, 24} and all(x < 0 for x in moved.values()),
-                     "the engine: as the list, except the three explosive bodies Burt let come down: " + ", ".join(
-                         f"{b}/{d} {x:+.2f}" for (b, d), x in sorted(moved.items())))
-            else:
-                need(not moved, f"the engine: all {len(after)} costings to the cent as the list shows"
-                     + ("" if plan["answers"][Q[0]] else ", the two 2.3 m bodies as today (question 1 not answered)"))
+            down = ({(34, "drd"), (34, "srd")} if plan["answers"][Q[1]] else set()) | (
+                {(24, "drd"), (37, "drd")} if plan["answers"][Q[2]] else set())      # Burt's yes to 2 and to 3
+            need(set(moved) == down and all(x < 0 for x in moved.values()),
+                 f"the engine: all {len(after)} costings to the cent as the list shows"
+                 + ("" if plan["answers"][Q[0]] else ", the two 2.3 m bodies as today (question 1 not answered)")
+                 + (", except where Burt let the price come down: " + ", ".join(f"{b}/{d} {x:+.2f}" for (b, d), x in
+                                                                               sorted(moved.items())) if down else ""))
+            say("     body                      door  today R      the list R   now R        vs today    vs the list")
+            names = {b["id"]: b["name"] for b in plan["bodies"]}
+            for key in sorted(after, key=lambda x: ([b["id"] for b in plan["bodies"]].index(x[0]), x[1])):
+                was, lst, now = listed[key]["before"], listed[key]["after"], cents(after[key].grand_total)
+                say(f"     {names[key[0]][:25]:<25} {key[1]:<4} {was:>12,.2f} {lst:>12,.2f} {now:>12,.2f} "
+                    f"{now - was:>+11,.2f} {now - lst:>+11,.2f}")
             boards = {k: [ln.desc for ln in v.lines if not ln.excluded and ln.section == "FLOOR" and ln.qty and "PLY" in ln.desc.upper()]
                       for k, v in after.items()}
             need(all(b == [f"{next(x for x in plan['bodies'] if x['id'] == t)['floor_mm']}MM FINN PLYWOOD"]

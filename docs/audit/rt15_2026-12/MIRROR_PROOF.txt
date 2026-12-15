@@ -57,9 +57,9 @@
 the tables (before = after every revert):
   materials: 557 rows 362ce283a8316c7b1840e069556e8ce5
   bill_of_materials: 4510 rows bc445d476648ac4360e8516950aa38f2
-  configurator_drafts: 14 rows de8445914bd12aba3bf685b8d3673bcb
+  configurator_drafts: 14 rows 3a73e15d979dc66acadbc55bbd2f1cff
   bom_override_history: 0 rows -
   price_history: 0 rows -
-  calculations: 29 rows a1591da11869ca85279bba4c1ef863e0
+  calculations: 29 rows 7ceccb5915ee25e61b37524353591d74
   trailer_types: 40 rows 99f7f4bac53ee185b693618e43f0b3fc
 PROVEN: manifest signed sha256 211ec6bf75eb

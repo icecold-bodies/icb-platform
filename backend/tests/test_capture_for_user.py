@@ -361,6 +361,27 @@ def test_the_detail_payload_hydrates_the_dropdown_with_the_rep(client, people, s
 _VOLATILE = ("id", "created_at", "quote_number")
 
 
+@pytest.fixture()
+def next_second(monkeypatch):
+    """Every save is stamped one second after the last (`frozen_quote.now_iso`), so two saves ALWAYS straddle a second:
+    what CI's clock did by chance on 21 Oct and the RT15 suite run on 15 Dec, on every run. A comparison of two saves
+    that does not drop `saved_at` fails every time instead of once in a while."""
+    from app.services import frozen_quote
+    from datetime import datetime, timedelta, timezone
+    t = [datetime(2026, 12, 15, 10, 0, 58, tzinfo=timezone.utc)]
+
+    def tick() -> str:
+        t[0] += timedelta(seconds=1)
+        return t[0].isoformat()
+    monkeypatch.setattr(frozen_quote, "now_iso", tick)
+
+
+def _apart(a: dict, b: dict) -> None:
+    """The clock really moved between the two saves: the comparison after this has something to ignore."""
+    sa, sb = (json.loads(r["result_json"]).get("saved_at") for r in (a, b))
+    assert sa and sb and sa != sb, (sa, sb)
+
+
 def _as_saved(row: dict) -> dict:
     """The row as a save stores it, without what two saves can never share: the volatile columns and — since
     v1.62.0 stamps every save (RT8) — the second-resolution `saved_at` inside result_json (CI, 21 Oct 2026: two saves
@@ -372,7 +393,7 @@ def _as_saved(row: dict) -> dict:
     return out
 
 
-def test_choosing_yourself_stores_exactly_what_no_dropdown_stores(client, people, seeded):
+def test_choosing_yourself_stores_exactly_what_no_dropdown_stores(client, people, seeded, next_second):
     """The admin's dropdown defaults to the admin. Sending that must be indistinguishable
     from a save by a calculator that has no dropdown at all: NULL, no journal, same JSON."""
     h = people["admin"]["headers"]
@@ -380,26 +401,31 @@ def test_choosing_yourself_stores_exactly_what_no_dropdown_stores(client, people
     without = _save(client, h, _body(seeded))
     a, b = _row(with_self["record_id"]), _row(without["record_id"])
     assert a["sales_rep_user_id"] is None and b["sales_rep_user_id"] is None
+    _apart(a, b)
     assert _as_saved(a) == _as_saved(b)
     assert _journal(with_self["record_id"]) == [] and _journal(without["record_id"]) == []
     stored = json.loads(a["result_json"])
     assert not any("sales_rep" in k for k in stored), "attribution must not leak into result_json"
 
 
-def test_choosing_yourself_on_a_repair_matches_a_repair_with_no_dropdown(client, people, seeded):
+def test_choosing_yourself_on_a_repair_matches_a_repair_with_no_dropdown(client, people, seeded, next_second):
     h = people["admin"]["headers"]
     a = _row(_save(client, h, _repair(seeded, sales_rep_user_id=people["admin"]["id"]))["record_id"])
     b = _row(_save(client, h, _repair(seeded))["record_id"])
     assert a["sales_rep_user_id"] is None and b["sales_rep_user_id"] is None
+    _apart(a, b)
 
     def _stable(row):
         res = json.loads(row["result_json"])
-        # issued per save, by design (D6)
+        # issued per save, by design (D6); and every save's own stamp (RT8), as _as_saved drops it
         res.pop("repair_document_number", None)
+        res.pop("saved_at", None)
         (res.get("input_state") or {}).pop("repair_document_number", None)
         return {**{k: v for k, v in row.items() if k not in _VOLATILE + ("result_json",)},
                 "result": res}
-    assert _stable(a) == _stable(b)
+    sa, sb = _stable(a), _stable(b)
+    apart = sorted(k for k in set(sa["result"]) | set(sb["result"]) if sa["result"].get(k) != sb["result"].get(k))
+    assert sa == sb, f"the two saves differ in result_json keys {apart}"
 
 
 def test_a_non_admin_naming_themselves_is_fine_and_stores_null(client, people, seeded):

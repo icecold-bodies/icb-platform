@@ -308,7 +308,8 @@ def test_the_stager_refuses_a_dependency_change_and_records_none():
 def test_the_committed_prod_list_is_renewed_to_the_date_the_kit_expects():
     lst = (ROOT / "backend" / "tests" / "costing_audit" / "accepted_differences.prod.yaml").read_text(encoding="utf-8")
     dates = re.findall(r"^  review_by: '([0-9-]+)'$", lst, re.M)
-    assert len(dates) == 7 and set(dates) == {TO}
+    # every entry carries the renewed date (RT14: 7 entries; RT15's close pruned 3 and added the 2 FINN entries)
+    assert len(dates) == len(re.findall(r"^- body:", lst, re.M)) and set(dates) == {TO}
     assert (ROOT / "backend" / "VERSION").read_text(encoding="utf-8").strip() == "v1.64.0"
     log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     top = log[log.index("\n## ") + 1:]

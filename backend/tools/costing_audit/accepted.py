@@ -138,6 +138,8 @@ MECHANISMS = {
     "burt_description_not_updated": "Burt re-pointed a price without updating its label (ruling 17 Sep 2026)",
     "probe_limit": "the audit probe cannot set what the calculator offers (e.g. a draft choice)",
     "known_mes_defect": "a diagnosed MES defect awaiting its work order",
+    "finn_changeover_2026-12": "the FINN / Birch plywood prices Burt signed (RT15_RULING_2, applied on prod 16 Dec 2026); "
+                               "his workbook still prices the old boards",
 }
 PROD_LIST_SUFFIX = ".prod.yaml"
 

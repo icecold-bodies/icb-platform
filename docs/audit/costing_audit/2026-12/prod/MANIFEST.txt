@@ -1,0 +1,9 @@
+database     icb_platform
+alembic      0053
+prod_code    a0fac11984262d5626cc37db3ce498070c231f31 (v1.64.0)
+snapshot     all.json  d8789953673a49bcfa68e8f8c4c82b2aaa60aa2d1f225722b6476ccf784f3616  3965435 bytes  (= prod's own SHA256SUMS line)
+source       the RT15 closing read, 16 Dec 2026 09:13:29 SAST, read only (rt15-discovery-20261216-091334.tar, sha256 bba4638d9e78...)
+run          CI's own job per pack on a fresh icb_test (alembic head; pytest tests/costing_audit; load-snapshot; run --pack X --env prod)
+packs        smoke_rc=0 chillers_rc=0 freezers_rc=0 icecream_rc=0 explosive_rc=0
+other_red    none
+finished     2026-12-16T09:51:55+02:00
